@@ -1,233 +1,167 @@
-:root {
-  --canvas: #f4f3ee;
-  --surface: #fff;
-  --ink: #15283a;
-  --secondary: #506273;
-  --sidebar: #142938;
-  --accent: #146a78;
-  --warning: #a34c13;
-  --critical: #a32c37;
-  --success: #27684d;
-  --border: #d8e0e2;
-  --glacier: #e3f1f4;
-  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-family: system-ui, sans-serif;
-  background: var(--canvas);
-  color: var(--ink);
-}
-
-* {
-  box-sizing: border-box;
-}
-body,
-h1,
-h2,
-dl,
-dd,
-p {
-  margin: 0;
-}
-.wrap {
-  width: min(832px, 100% - 64px);
-  margin-inline: auto;
-}
-header {
-  background: var(--sidebar);
-  color: white;
-}
-.masthead,
-.brand,
-.environment,
-.actions,
-button,
-h2,
-dl div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.masthead,
-.actions,
-dl div {
-  justify-content: space-between;
-}
-.masthead {
-  min-height: 76px;
-}
-.brand {
-  font-size: 1.25rem;
-  letter-spacing: -0.03em;
-  font-weight: 650;
-}
-.environment {
-  color: #cfdee4;
-  font-size: 0.875rem;
-}
-svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-main {
-  padding-block: clamp(36px, 8vh, 88px);
-}
-.actions {
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-}
-h1 {
-  font-size: clamp(1.45rem, 4vw, 2.125rem);
-  letter-spacing: -0.04em;
-  font-weight: 650;
-}
-button {
-  background: var(--accent);
-  color: white;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  padding: 0 17px;
-  min-height: 44px;
-  cursor: pointer;
-}
-button:hover {
-  background: #105663;
-}
-button:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-}
-button[aria-disabled='true'] {
-  background: var(--secondary);
-  cursor: progress;
-}
-section {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.landscape {
-  background: var(--glacier) url('/ridge.svg') no-repeat right bottom / auto 100%;
-  padding: 42px 32px;
-  min-height: 170px;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 9px;
-  border-bottom: 1px solid var(--border);
-}
-h2 {
-  font-size: 1.75rem;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-}
-h2 svg {
-  width: 30px;
-  height: 30px;
-  color: var(--accent);
-}
-.online svg {
-  color: var(--success);
-}
-.failed svg {
-  color: var(--critical);
-}
-.landscape p {
-  color: var(--secondary);
-  max-width: 30ch;
-  line-height: 1.5;
-}
-strong {
-  font: 600 1rem var(--mono);
-  color: var(--ink);
-}
-dl {
-  padding: 6px 32px;
-}
-dl div {
-  padding-block: 20px;
-  flex-wrap: wrap;
-}
-dl div + div {
-  border-top: 1px solid var(--border);
-}
-dt,
-.mode {
-  color: var(--secondary);
-  font-size: 0.9375rem;
-}
-dd {
-  font: 0.9375rem/1.5 var(--mono);
-  overflow-wrap: anywhere;
-}
-.method {
-  color: var(--accent);
-  font-weight: 700;
-}
-.mode {
-  margin-top: 16px;
-  font-size: 0.875rem;
-}
-
-@media (max-width: 840px) {
-  .landscape {
-    background-size: 57% auto;
-  }
-}
-@media (max-width: 620px) {
-  .wrap {
-    width: calc(100% - 32px);
-  }
-  .masthead {
-    min-height: 66px;
-  }
-  .brand {
-    font-size: 1rem;
-    gap: 6px;
-  }
-  .brand img {
-    width: 25px;
+.health {
+  width: min(832px, 100%);
+  margin: 0 auto;
+  .environment,
+  .actions,
+  button,
+  h2,
+  dl div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .environment {
-    font-size: 0.75rem;
-    max-width: 9em;
-    text-align: right;
+    color: var(--secondary);
+    font-size: var(--body);
+    margin-bottom: 16px;
   }
-  .environment svg {
-    display: none;
+  .actions,
+  dl div {
+    justify-content: space-between;
+  }
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  .actions {
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: clamp(1.45rem, 4vw, 2.125rem);
+    letter-spacing: -0.04em;
+    font-weight: 650;
   }
   button {
-    font-size: 0.8125rem;
-    gap: 6px;
-    padding-inline: 10px;
+    background: var(--accent);
+    color: white;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    padding: 0 17px;
+    min-height: 44px;
+    cursor: pointer;
   }
-  .actions {
-    margin-bottom: 18px;
+  button:hover {
+    background: #105663;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 4px;
+  }
+  button[aria-disabled='true'] {
+    background: var(--secondary);
+    cursor: progress;
+  }
+  section {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
+    overflow: hidden;
   }
   .landscape {
-    padding: 24px 20px 90px;
-    background-size: auto 100px;
-    gap: 5px;
+    background: var(--glacier) url('/ridge.svg') no-repeat right bottom / auto 100%;
+    padding: 42px 32px;
+    min-height: 170px;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 9px;
+    border-bottom: 1px solid var(--border);
   }
   h2 {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
+  h2 svg {
+    width: 30px;
+    height: 30px;
+    color: var(--accent);
+  }
+  .online svg {
+    color: var(--success);
+  }
+  .failed svg {
+    color: var(--critical);
+  }
+  .landscape p {
+    color: var(--secondary);
+    max-width: 30ch;
+    line-height: 1.5;
+  }
+  strong {
+    font: 600 1rem var(--mono);
+    color: var(--ink);
   }
   dl {
-    padding-inline: 20px;
+    padding: 6px 32px;
   }
   dl div {
-    padding-block: 16px;
-    gap: 6px;
+    padding-block: 20px;
+    flex-wrap: wrap;
+  }
+  dl div + div {
+    border-top: 1px solid var(--border);
+  }
+  dt,
+  .mode {
+    color: var(--secondary);
+    font-size: 0.9375rem;
   }
   dd {
+    font: 0.9375rem/1.5 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .method {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .mode {
+    margin-top: 16px;
     font-size: 0.875rem;
+  }
+
+  @media (max-width: 840px) {
+    .landscape {
+      background-size: 57% auto;
+    }
+  }
+  @media (max-width: 620px) {
+    button {
+      font-size: 0.8125rem;
+      gap: 6px;
+      padding-inline: 10px;
+    }
+    .actions {
+      margin-bottom: 18px;
+    }
+    .landscape {
+      padding: 24px 20px 90px;
+      background-size: auto 100px;
+      gap: 5px;
+    }
+    h2 {
+      font-size: 1.5rem;
+    }
+    dl {
+      padding-inline: 20px;
+    }
+    dl div {
+      padding-block: 16px;
+      gap: 6px;
+    }
+    dd {
+      font-size: 0.875rem;
+    }
   }
 }

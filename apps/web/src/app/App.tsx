@@ -1,123 +1,71 @@
-import { useEffect, useState } from 'react'
-import { routes } from '@wintershield/contracts'
-import { apiBase, checkHealth } from '../lib/health'
+import { useEffect, useRef, useState } from 'react'
+import { currentPage, pages } from './navigation'
+import { SystemStatus } from './SystemStatus'
+import { Shell } from './Shell'
+import { Operations } from '../features/Operations'
+import { ScenarioState } from '../features/scenario/ScenarioState'
+import type { Snapshot } from '../features/scenario/snapshot'
 
-type Check =
-  | { state: 'checking' | 'failed' }
-  | { state: 'online'; result: Awaited<ReturnType<typeof checkHealth>> }
-
-const titles = { checking: 'Checking API…', failed: 'Check failed', online: 'API online' }
+const demo = import.meta.env.DEV || import.meta.env.MODE === 'demo'
+type Resource =
+  { status: 'ready'; data: Snapshot } | { status: 'loading' | 'error' | 'unavailable' }
 
 export function App() {
+  const [page, setPage] = useState(() => currentPage(window.location.hash))
   const [attempt, setAttempt] = useState(0)
-  const [check, setCheck] = useState<Check>({ state: 'checking' })
+  const [resource, setResource] = useState<Resource>({ status: demo ? 'loading' : 'unavailable' })
+  const main = useRef<HTMLElement>(null)
+  const statusPage = page === 'system-status'
+  const ready = resource.status === 'ready'
   useEffect(() => {
+    function navigate() {
+      setPage(currentPage(window.location.hash))
+      main.current?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+  useEffect(() => {
+    document.title = pages[page].name + ' · WinterShield AI'
+  }, [page])
+
+  useEffect(() => {
+    if (!demo || statusPage || ready) return
     const controller = new AbortController()
     const { signal } = controller
-    checkHealth(signal).then(
-      (result) => {
-        if (!signal.aborted) setCheck({ state: 'online', result })
-      },
-      () => {
-        if (!signal.aborted) setCheck({ state: 'failed' })
-      },
-    )
+    import('../features/scenario/loadDemo')
+      .then((module) => module.loadDemo(signal))
+      .then((data) => {
+        if (!signal.aborted) setResource({ status: 'ready', data })
+      })
+      .catch(() => {
+        if (!signal.aborted) setResource({ status: 'error' })
+      })
     return () => controller.abort()
-  }, [attempt])
-
-  const checking = check.state === 'checking'
-  const result = check.state === 'online' ? check.result : null
-  const local = import.meta.env.DEV && !apiBase
-
-  function retry() {
-    if (checking) return
-    setCheck({ state: 'checking' })
-    setAttempt((n) => n + 1)
-  }
+  }, [statusPage, ready, attempt])
 
   return (
-    <>
-      <header>
-        <div className="wrap masthead">
-          <div className="brand">
-            <img src="/shield.svg" width="32" height="36" alt="" />
-            WinterShield AI
-          </div>
-          <span className="environment">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <rect x="2" y="4" width="20" height="16" rx="3" />
-              <path d="m6 9 3 3-3 3m6 0h5" />
-            </svg>
-            {local ? 'Local development' : apiBase ? 'Configured API' : 'Same-origin API'}
-          </span>
-        </div>
-      </header>
-      <main className="wrap">
-        <div className="actions">
-          <h1>Service health</h1>
-          <button type="button" onClick={retry} aria-disabled={checking}>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M20 5v6h-6m6-1a8.2 8.2 0 1 0-1 7" />
-            </svg>
-            Check again
-          </button>
-        </div>
-        <section aria-label="API health check">
-          <div className="landscape" role="status" aria-atomic="true">
-            <h2 className={check.state}>
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <path d={checking ? 'M12 6v6l4 2' : result ? 'm7 12 3 3 7-7' : 'M12 7v6m0 3v.1'} />
-              </svg>
-              {titles[check.state]}
-            </h2>
-            <p>
-              {checking ? (
-                'Waiting for a response…'
-              ) : result ? (
-                <>
-                  Response time <strong>{result.elapsed} ms</strong>
-                </>
-              ) : (
-                'Could not verify API health. Check the connection and try again.'
-              )}
-            </p>
-          </div>
-          <dl>
-            <div>
-              <dt>Endpoint</dt>
-              <dd>
-                <span className="method">{routes.health.method}</span> {routes.health.path}
-              </dd>
-            </div>
-            <div>
-              <dt>HTTP response</dt>
-              <dd>{result ? `${result.status} OK` : checking ? 'Pending' : 'Unverified'}</dd>
-            </div>
-            <div>
-              <dt>Checked at</dt>
-              <dd>
-                {result ? (
-                  <time dateTime={result.checkedAt.toISOString()}>
-                    {result.checkedAt.toLocaleTimeString('en-GB', { timeZoneName: 'short' })}
-                  </time>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>Request ID</dt>
-              <dd>{result?.requestId ?? '—'}</dd>
-            </div>
-          </dl>
-        </section>
-        {result && local && (
-          <p className="mode">
-            {result.scenario ? 'SCENARIO · demo-v1 · Synthetic data' : 'Scenario mode off'}
-          </p>
+    <Shell
+      page={page}
+      scenario={demo && !statusPage}
+      data={resource.status === 'ready' ? resource.data : null}
+    >
+      <main id="workspace" ref={main} tabIndex={-1}>
+        {statusPage ? (
+          <SystemStatus />
+        ) : resource.status === 'ready' ? (
+          <Operations key={page} page={page} data={resource.data} />
+        ) : (
+          <ScenarioState
+            state={resource.status}
+            retry={() => {
+              setResource({ status: 'loading' })
+              setAttempt((n) => n + 1)
+            }}
+          />
         )}
       </main>
-    </>
+    </Shell>
   )
 }

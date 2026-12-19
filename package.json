@@ -19,13 +19,18 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:browser": "node scripts/browser.mjs",
+    "build:demo": "npm run typecheck && npm run build:demo --workspace apps/web",
+    "preview:demo": "npm run preview:demo --workspace apps/web",
     "build": "npm run typecheck && npm run build --workspace apps/api && npm run build --workspace apps/web",
     "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "@types/node": "^22.0.0",
+    "axe-core": "^4.14.1",
     "eslint": "^10.0.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.6.0",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.56.0",
