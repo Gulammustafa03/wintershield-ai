@@ -1,0 +1,19 @@
+{
+  "name": "@wintershield/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./local": "./src/local.ts"
+  },
+  "scripts": {
+    "build": "esbuild src/handler.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/handler.mjs"
+  },
+  "dependencies": {
+    "@wintershield/contracts": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.0",
+    "esbuild": "^0.28.2"
+  }
+}

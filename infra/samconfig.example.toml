@@ -1,0 +1,7 @@
+version = 0.1
+
+[default.global.parameters]
+region = "ap-south-1"
+
+[default.validate.parameters]
+lint = true

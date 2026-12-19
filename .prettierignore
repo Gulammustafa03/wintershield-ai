@@ -1,0 +1,5 @@
+**/dist/
+.aws-sam/
+.local/
+coverage/
+package-lock.json

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 180">
+  <defs>
+    <path id="pine" d="m0 0-5 15 3-1-6 13 4-1-7 14 9-2v7h4v-7l9 2-7-14 4 1-6-13 3 1Z"/>
+    <g id="trees">
+      <use href="#pine" transform="translate(0 6) scale(.8)"/>
+      <use href="#pine" x="13"/>
+      <use href="#pine" transform="translate(23 10) scale(.7)"/>
+      <use href="#pine" transform="translate(32 4) scale(.9)"/>
+    </g>
+  </defs>
+  <circle cx="351" cy="51" r="27" fill="#f7c37e"/>
+  <path fill="#c1dce4" d="M0 180 99 106l29 7 57-49 32 27 48-24 63 25 74-46 78 35v99Z"/>
+  <path fill="#94bfcc" d="m52 180 103-61 38-11 76-76 79 73 54-27 35-33 43 30v105Z"/>
+  <path fill="#fff" d="m221 80 48-48 53 49-32-17 6 14-26-23-5 17-9-9-31 26 14-21Zm189-9 27-26 43 30v8l-25-17 5 12-22-18-9 13-3-9Z"/>
+  <path fill="#719fad" d="m213 135 40-47-8 19 27-36 51 38 48 7 42-27 25-19 42 39v71H143Z"/>
+  <path fill="#f9fdfd" d="M0 180q78-46 162-51t166-19q107-13 152 11v59Z"/>
+  <g fill="#568795">
+    <use href="#trees" transform="translate(178 103) scale(.65)"/>
+    <use href="#trees" transform="translate(206 107) scale(.45)"/>
+    <use href="#trees" transform="translate(278 92) scale(.65)"/>
+    <use href="#trees" transform="translate(380 82) scale(.83)"/>
+    <use href="#trees" transform="translate(411 77) scale(1.15)"/>
+  </g>
+  <path d="M133 180q140-103 347-54v54Z" fill="#bddde4"/>
+  <path d="M241 180q96-42 239-55v55Z" fill="#f9fdfd"/>
+  <path d="M345 138v-25l16-13 15 13v25Z" fill="#255166"/>
+  <path d="M376 113h30v25h-30Z" fill="#427589"/>
+  <path d="M389 103V91h6v12Z" fill="#255166"/>
+  <path d="m339 115 22-19h31l19 19h-34l-16-13-15 13Z" fill="#fff"/>
+  <path d="M357 115h8v9h-8zm24 5h6v7h-6zm12 0h6v7h-6Z" fill="#ffc977"/>
+  <path d="M240 180q108-68 240-34v34Z" fill="#edf8fa"/>
+  <g fill="#376b7a">
+    <use href="#trees" transform="translate(239 124) scale(.8)"/>
+    <use href="#trees" transform="translate(295 103) scale(1.1)"/>
+    <use href="#trees" transform="translate(421 104)"/>
+  </g>
+  <path fill="#83b5c2" d="M104 180q95-43 206-26t170-14v40Z"/>
+  <path d="M23 180q90-28 224-10t233-22v32Z" fill="#f9fdfd"/>
+  <g fill="#1c4354">
+    <use href="#trees" transform="translate(151 135) scale(1.15)"/>
+    <use href="#pine" transform="translate(213 105) scale(1.65)"/>
+    <use href="#pine" transform="translate(237 130) scale(1.2)"/>
+    <use href="#trees" transform="translate(405 126) scale(1.1)"/>
+    <use href="#pine" transform="translate(449 86) scale(1.9)"/>
+    <use href="#pine" transform="translate(475 57) scale(2.6)"/>
+    <path d="M95 180q85-25 190 0h37q105-6 158-29v29Z"/>
+  </g>
+</svg>
