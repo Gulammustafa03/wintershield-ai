@@ -1,0 +1,237 @@
+:root {
+  --canvas: #f4f3ee;
+  --surface: #fff;
+  --ink: #15283a;
+  --secondary: #506273;
+  --sidebar: #142938;
+  --accent: #146a78;
+  --accent-hover: #0d5864;
+  --warning: #a34c13;
+  --critical: #a32c37;
+  --success: #27684d;
+  --border: #d8e0e2;
+  --ice: #edf6f7;
+  --glacier: #e3f1f4;
+  --mist: #f6f8f9;
+  --amber: #fff6e8;
+  --soft-line: #e6ebed;
+  --line: 1px solid var(--border);
+  --divider: 1px solid var(--soft-line);
+  --radius: 10px;
+  --control: 7px;
+  --shadow: 0 1px 2px #14293806;
+  --overlay: 0 12px 56px #0b25364d;
+  --focus: 3px solid var(--accent);
+  --focus-light: 3px solid #ace7ea;
+  --sans: system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --display: clamp(1.75rem, 2.5vw, 2.15rem);
+  --title: 1.125rem;
+  --base: 0.9375rem;
+  --body: 0.875rem;
+  --small: 0.8125rem;
+  --caption: 0.75rem;
+  --xs: 4px;
+  --sm: 8px;
+  --md: 12px;
+  --lg: 16px;
+  --xl: 20px;
+  --xxl: 24px;
+  --page: 32px;
+  --inset: 22px;
+  --gutter: 20px;
+  --rail: 216px;
+  --bar: 68px;
+  --severity-high: var(--warning);
+  --severity-medium: #316687;
+  --severity-standard: var(--secondary);
+  color: var(--ink);
+  background: var(--canvas);
+  font: 400 1rem/1.45 var(--sans);
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+dl,
+dd,
+p,
+ul,
+ol,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+strong,
+b {
+  font-weight: 640;
+}
+h1 {
+  font-size: var(--display);
+  letter-spacing: -0.042em;
+  line-height: 1.2;
+}
+h2 {
+  font-size: var(--title);
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+}
+h3 {
+  font-size: var(--base);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+fieldset {
+  border: none;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  background: transparent;
+  padding: 0;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+:focus-visible,
+.sort:has(:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 3px;
+}
+main:focus {
+  outline: none;
+}
+.sr,
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip:focus {
+  position: fixed;
+  z-index: 5;
+  top: 10px;
+  left: 10px;
+  background: white;
+  padding: var(--sm);
+}
+.primary,
+.secondary,
+.text-link,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sm);
+  font-weight: 610;
+}
+.primary,
+.secondary {
+  border-radius: var(--control);
+  font-size: var(--body);
+  min-height: 44px;
+  padding: 10px var(--lg);
+}
+.primary {
+  background: var(--accent);
+  color: white;
+}
+.primary:hover {
+  background: var(--accent-hover);
+}
+.primary:disabled {
+  background: #dce4e6;
+  color: var(--secondary);
+}
+.secondary {
+  border: var(--line);
+}
+.secondary:hover,
+.icon-button:hover {
+  background: var(--mist);
+}
+.icon-button {
+  height: 40px;
+  width: 40px;
+  color: var(--secondary);
+  border-radius: var(--control);
+}
+.text-link {
+  color: var(--accent);
+  font-size: var(--small);
+  gap: 6px;
+  min-height: 32px;
+}
+.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sheet {
+  background: var(--surface);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.sheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm);
+  padding: var(--md) var(--inset);
+  min-height: 62px;
+}
+.eyebrow,
+.columns {
+  font-weight: 650;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--secondary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a,
+  summary {
+    transition:
+      background-color 140ms,
+      color 140ms;
+  }
+  summary > .icon {
+    transition: transform 140ms;
+  }
+}

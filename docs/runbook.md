@@ -1,4 +1,46 @@
-# Module 01 verification
+# Verification runbook
+
+## Module 02 · Browser and build checks
+
+Follow the clean build sequence below first, including the standard
+production build. Use an installed Chrome browser for local testing.
+The suite starts and closes Vite servers on loopback. An alternative
+installed Chromium channel can be selected with `CHROME_CHANNEL`.
+
+```sh
+npm run build:demo
+npm run test:browser
+```
+
+Open `test-results/dispatch-room/` for fresh screenshots. The committed
+examples in [screenshots](screenshots/) are actual local captures.
+Development and demo builds use only the fictional snapshot. Standard
+production excludes the fixture. Both Vite preview servers run the health
+handler locally. Deploying static files alone does not deploy the API.
+
+### Observed on 19 December 2026
+
+Windows, Node 22.24.0, npm 11.16.0, Vitest 5.1.2, Playwright Core 1.66.1
+with headless Chrome, axe-core 4.14.1 and SAM CLI 1.175.0.
+
+- 54 Vitest tests passed in four files, including all 34 foundation tests.
+  The new tests cover scenario validation, local dates, totals, safe
+  proposals, navigation, component markup, and empty and failure states.
+- The browser suite passed 43 layout and accessibility checks across
+  320, 360, 768, 1024 and 1440 px. No horizontal overflow, axe violations,
+  console errors, uncaught errors or write requests were detected.
+- Tested sidebar collapse, the keyboard-operated drawer, native details,
+  sorting, locality search, empty search recovery, activity, dispatches,
+  weather source, reservation preview, focus return and browser history.
+  A delayed, invalid snapshot exercised loading, error and recovery. An
+  invalid health payload exercised failed verification and successful retry.
+- The real local health endpoint returned 200 and the private dashboard
+  remained unmounted (404). Both web outputs were opened in the browser.
+  The standard build excluded the fixture and the demo showed 66.7%
+  potential coverage. No live deployment, real dispatch, screen-reader
+  session, physical phone or cross-browser coverage is claimed.
+
+## Foundation commands
 
 Run commands from the WinterShield repository root. Use Node.js 22.x
 (at least 22.18), npm 10+ and AWS SAM CLI for the infrastructure checks.
@@ -28,7 +70,7 @@ run a Lambda container. The region above is a local validation setting.
 
 ## Local HTTP and browser checks
 
-1. Run `npm run dev`. Open [the status page](http://127.0.0.1:5173/).
+1. Run `npm run dev`. Open [the status page](http://127.0.0.1:5173/#/system-status).
 2. In a second terminal, run `curl -i http://127.0.0.1:5173/health`
    (use `curl.exe` in Windows PowerShell). Expect a 200 JSON response
    with `data.status` equal to `ok`, `data.service` equal to `wintershield`,
@@ -45,7 +87,7 @@ run a Lambda container. The region above is a local validation setting.
    When set, it must be a public API base URL without credentials or
    query parameters. A static web build requires its own API endpoint.
 
-## Observed on 19 December 2026
+## Module 01 · Observed on 19 December 2026
 
 Windows, Node 22.24.0, npm 11.16.0, SAM CLI 1.175.0. The machine default
 was Node 26. Verification used a project-local Node 22 binary. All times

@@ -1,0 +1,51 @@
+<svg viewBox="0 0 260 298" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="fir" d="m0 0-4 13 2-1-5 12 3-1-6 12 4-1-8 15 12-3v8h4v-8l12 3-8-15 4 1-6-12 3 1-5-12 2 1Z"/>
+    <g id="wood">
+      <use href="#fir" transform="translate(2 12) scale(.62)"/>
+      <use href="#fir" transform="translate(11 6) scale(.72)"/>
+      <use href="#fir" transform="translate(20 10) scale(.65)"/>
+      <use href="#fir" transform="translate(30 3) scale(.8)"/>
+    </g>
+    <path id="star" d="M0-4 .8-.6 4 0 .8.6 0 4-.8.6-4 0-.8-.6Z"/>
+  </defs>
+  <g fill="#a5cdd7">
+    <circle cx="37" cy="86" r="1.3"/><circle cx="137" cy="23" r="1"/><circle cx="224" cy="73" r="1.1"/>
+    <circle cx="83" cy="44" r=".8"/><circle cx="116" cy="79" r=".9"/><circle cx="244" cy="17" r=".8"/>
+    <circle cx="14" cy="32" r=".9"/><circle cx="121" cy="119" r="1"/><circle cx="183" cy="104" r="1"/>
+    <use href="#star" x="66" y="69"/><use href="#star" x="216" y="32"/><use href="#star" x="153" y="94"/>
+  </g>
+  <circle cx="172" cy="60" r="29" fill="#234250"/>
+  <circle cx="172" cy="60" r="20" fill="#d5e8e6"/>
+  <path fill="#30505e" d="m0 133 39-26 25 24 27-17 24 23 38-30 15 10 31-27 24 18 37-28v218H0Z"/>
+  <path fill="#678994" d="m131 126 22-19 15 10-11-3-4 8-3-7Zm45-16 23-20 24 18-16-6-4 5-5-10-10 13 2-6Z"/>
+  <path fill="#456976" d="m0 163 33-12 22-21 38-40 41 50 13-10 27 28 63-47 23 14v173H0Z"/>
+  <path fill="#95b3bb" d="m22 156 25-14 46-52 41 50-22-18 6 16-18-28-5 12-6-18-9 35-2-19-22 26 6-10Zm175-15 40-30 23 14-21-6-14 17 2-10Z"/>
+  <path fill="#274959" d="m0 120 42 32 44 24 40 6 26 12 108-62v166H0Z"/>
+  <path fill="#70909a" d="M0 145q52 51 128 61 41-25 132-43v135H0Z"/>
+  <g fill="#234454">
+    <use href="#wood" transform="translate(55 153) scale(.8)"/><use href="#wood" transform="translate(82 169) scale(.6)"/>
+    <use href="#wood" transform="translate(171 152) scale(.7)"/><use href="#wood" transform="translate(202 137) scale(.8)"/>
+    <use href="#wood" transform="translate(223 116) scale(1.1)"/>
+  </g>
+  <path fill="#adc4c8" d="M0 170q56 31 113 34 47-28 147-33v127H0Z"/>
+  <path fill="#547987" d="M0 185q58 31 120 29 95-33 140-30v114H0Z"/>
+  <path fill="#193747" d="M0 198q124 59 260 12v88H0Z"/>
+  <g fill="#173344">
+    <use href="#wood" transform="translate(16 136) scale(1.6)"/><use href="#wood" transform="translate(53 172) scale(1.1)"/>
+    <use href="#wood" transform="translate(91 191) scale(.9)"/><use href="#wood" transform="translate(206 158) scale(1.5)"/>
+    <path d="M137 214v-26l12-12 12 12v26Zm24 0v-26h29v26Zm14-36v-10h5v10Z"/>
+    <path d="m133 190 16-17h29l16 17Z"/>
+  </g>
+  <path fill="#dce8e6" d="m129 190 19-20h29l21 20h-35l-15-15-14 15Z"/>
+  <path fill="#f2c78a" d="M146 189h6v8h-6Zm21 6h5v6h-5zm11 0h5v6h-5Z"/>
+  <path fill="#87a9ad" d="M63 257q78-71 197-44v85H0Z"/>
+  <path fill="#426773" d="M66 258q41-39 194-39v79H0Z"/>
+  <g fill="#102532">
+    <use href="#fir" transform="translate(17 80) scale(3.5)"/><use href="#fir" transform="translate(48 166) scale(1.94)"/>
+    <use href="#fir" transform="translate(73 197) scale(1.4)"/><use href="#fir" transform="translate(99 210) scale(1.3)"/>
+    <use href="#fir" transform="translate(246 102) scale(3)"/><use href="#fir" transform="translate(215 155) scale(2)"/>
+    <use href="#fir" transform="translate(183 216) scale(1)"/>
+    <path d="M0 227q74 9 135 40 56-32 125-32v63H0Z"/>
+  </g>
+</svg>

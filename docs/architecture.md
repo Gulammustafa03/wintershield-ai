@@ -1,4 +1,51 @@
-# Foundation decisions
+# Architecture decisions
+
+## Module 02 · The Winter Dispatch Room
+
+The overview keeps inventory, open requests and the proposed allocation
+visible together. One summary row compares quantities in the same unit.
+The progress ring shows **potential** coverage and the bars compare each
+proposal with its shelter's current gap. The amber total is the projected
+shortage after the entire plan. The review dialog separately shows the
+effect of just one proposal. The disabled confirmation has no write handler.
+
+### Data boundary
+
+The development UI and the explicit demo build lazy-load a single
+fictional JSON asset and validate it with the existing Zod contract.
+The standard build removes the loader, and the Lambda and the public
+API surface are unchanged. The developer health opt-in remains separate.
+An invalid or missing asset produces an error and a manual retry. A
+non-demo build explains that the private workspace is unavailable and
+keeps access to System status.
+
+The [snapshot adapter](../apps/web/src/features/scenario/snapshot.ts)
+matches weather by key, sums counts, checks the sample proposals against
+stock and open gaps, and derives presentation totals once. It pairs the
+blueprint's fixed scores (69/53/40) and quantities (60/40/0) with this
+specific example. Priority words and explanations are illustrative.
+They do not predict risk. Change the fixture and these examples together.
+The timeline summarizes timestamps in that snapshot. No audit events,
+actors, official alerts or real transactions are invented.
+
+### Interaction and visual system
+
+Hash navigation supports direct links, browser history and static hosting.
+Native disclosure elements expose a shelter's evidence. Modal dialogs
+handle focus containment, Escape and focus restoration. The queue link
+includes its count in its accessible name. The mobile reading order runs
+from the queue to allocation and then activity. The status route uses
+the existing health client and clears stale results on failure.
+
+Shared CSS tokens define typography, spacing, focus, borders, shadows,
+priority colors and the requested navy, ivory and teal palette. Vite's
+Lightning CSS transformer expands named media queries. Container queries
+switch the shelter rows to lists when the available panel width shrinks.
+The sidebar retains the shield mark and adds an original winter landscape
+that carries no data. Text, icons and numerical values convey status even
+without color. Motion is limited to short, optional feedback transitions.
+
+## Module 01 · Project foundation
 
 ## Two entry points to one handler
 
@@ -29,7 +76,7 @@ versions, UTC timestamps, source labels, demand bounds and stock balance.
 Capacity, locality labels and timestamps fill in fields omitted in the
 blueprint's example and are fictional. No coordinates or contacts are stored.
 
-The developer sees the scenario label only when the local adapter has
+On System status, the developer sees the API scenario label only when the local adapter has
 validated the file and sent the development-only header. No API route
 returns the fixture. The file is a seed input for a later module. It has
 no persistence, priority scores or simulated dispatch outcomes.
