@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "PK": "SCENARIO#demo-v1",
+    "SK": "META",
+    "label": "Delhi winter relief drill",
+    "mode": "SCENARIO",
+    "version": 1,
+    "updatedAt": "2026-12-19T12:00:00Z"
+  },
+  "stock": {
+    "PK": "SCENARIO#demo-v1",
+    "SK": "STOCK#BLANKET",
+    "available": 100,
+    "initialStock": 100,
+    "version": 1,
+    "updatedAt": "2026-12-19T12:00:00Z"
+  },
+  "shelters": [
+    {
+      "PK": "SCENARIO#demo-v1",
+      "SK": "SHELTER#A",
+      "displayName": "Yamuna Community Hall",
+      "localityLabel": "East Delhi",
+      "capacity": 80,
+      "vulnerability": 0.8,
+      "requested": 60,
+      "reserved": 0,
+      "delivered": 0,
+      "version": 1,
+      "updatedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "PK": "SCENARIO#demo-v1",
+      "SK": "SHELTER#B",
+      "displayName": "North Relief Point",
+      "localityLabel": "North Delhi",
+      "capacity": 70,
+      "vulnerability": 0.6,
+      "requested": 50,
+      "reserved": 0,
+      "delivered": 0,
+      "version": 1,
+      "updatedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "PK": "SCENARIO#demo-v1",
+      "SK": "SHELTER#C",
+      "displayName": "West Community Center",
+      "localityLabel": "West Delhi",
+      "capacity": 55,
+      "vulnerability": 0.4,
+      "requested": 40,
+      "reserved": 0,
+      "delivered": 0,
+      "version": 1,
+      "updatedAt": "2026-12-19T12:00:00Z"
+    }
+  ],
+  "weather": [
+    {
+      "PK": "SCENARIO#demo-v1",
+      "SK": "WEATHER#A",
+      "minC": 4,
+      "source": "SYNTHETIC",
+      "mode": "SCENARIO",
+      "observedAt": "2026-12-19T11:30:00Z",
+      "forecastFor": "2026-12-19T23:30:00Z",
+      "fetchedAt": "2026-12-19T12:00:00Z",
+      "version": 1
+    },
+    {
+      "PK": "SCENARIO#demo-v1",
+      "SK": "WEATHER#B",
+      "minC": 7,
+      "source": "SYNTHETIC",
+      "mode": "SCENARIO",
+      "observedAt": "2026-12-19T11:30:00Z",
+      "forecastFor": "2026-12-19T23:30:00Z",
+      "fetchedAt": "2026-12-19T12:00:00Z",
+      "version": 1
+    },
+    {
+      "PK": "SCENARIO#demo-v1",
+      "SK": "WEATHER#C",
+      "minC": 9,
+      "source": "SYNTHETIC",
+      "mode": "SCENARIO",
+      "observedAt": "2026-12-19T11:30:00Z",
+      "forecastFor": "2026-12-19T23:30:00Z",
+      "fetchedAt": "2026-12-19T12:00:00Z",
+      "version": 1
+    }
+  ]
+}

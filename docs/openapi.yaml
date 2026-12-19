@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: WinterShield AI
+  version: 0.1.0
+  description: Public foundation endpoint. Private scenario routes are not enabled.
+servers:
+  - url: http://127.0.0.1:5173
+    description: Local Vite development server
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check API responsiveness
+      security: []
+      responses:
+        '200':
+          description: The API handler responded.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  schemas:
+    RequestId:
+      type: string
+      minLength: 1
+      maxLength: 128
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [data, requestId]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [status, service]
+          properties:
+            status:
+              type: string
+              enum: [ok]
+            service:
+              type: string
+              enum: [wintershield]
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+    ErrorResponse:
+      description: Error body for requests rejected by the handler.
+      type: object
+      additionalProperties: false
+      required: [error, requestId]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              pattern: '^[A-Z][A-Z0-9_]*$'
+            message:
+              type: string
+              minLength: 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
