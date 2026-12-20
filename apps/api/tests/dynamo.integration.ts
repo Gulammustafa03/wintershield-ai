@@ -47,7 +47,7 @@ test('DynamoDB Local · isolated in-memory scenario', { timeout: 90000 }, async 
           },
         },
       },
-      ...(body && { body: JSON.stringify(body) }),
+      ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
     }
     const res = await handle(request, { awsRequestId: 'local-integration' })
     assert.equal(res.statusCode, 200)
@@ -74,6 +74,16 @@ test('DynamoDB Local · isolated in-memory scenario', { timeout: 90000 }, async 
     assert.deepEqual([...first.items, ...second.items], seed.shelters)
     assert.equal((await invoke('/v1/shelters')).items.length, 3)
     assert.equal((await invoke('/v1/dashboard')).totals.outstanding, 150)
+  })
+  await t.test('briefing reads the stored plan and leaves the partition unchanged', async () => {
+    const before = await all()
+    const result = await invoke('/v1/briefings', { scenarioId: 'demo-v1' })
+    assert.equal(result.mode, 'rules')
+    assert.match(
+      result.summary,
+      /100 of 150 blankets still needed. The remaining gap would be 50 blankets/,
+    )
+    assert.deepEqual(await all(), before)
   })
   await t.test('normal and what-if previews leave the entire partition unchanged', async () => {
     const before = await all()

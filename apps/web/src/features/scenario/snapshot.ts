@@ -95,6 +95,7 @@ export function combine(current: Dashboard, plan: Plan) {
   const lows = sites.flatMap((site) => (site.weather.minC === null ? [] : [site.weather.minC]))
   return {
     ...current.totals,
+    plan,
     sites,
     all: current.shelters,
     mode: current.mode,

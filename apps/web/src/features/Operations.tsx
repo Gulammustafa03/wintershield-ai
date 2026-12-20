@@ -6,6 +6,7 @@ import { Metrics } from './Overview'
 import { Activity } from './activity/Activity'
 import { ShelterQueue } from './queue/ShelterQueue'
 import { Allocation } from './allocation/Allocation'
+import type { LoadBriefing } from './briefing/Briefing'
 import { Weather } from './scenario/Weather'
 import { displayDate, type Snapshot } from './scenario/snapshot'
 
@@ -23,6 +24,7 @@ export function Operations({
   page: Exclude<Page, 'system-status'>
   data: Snapshot
   workflow?: {
+    briefing: LoadBriefing
     confirm: (input: Reservation) => void
     activity: ReactNode
     dispatches: ReactNode
@@ -59,7 +61,7 @@ export function Operations({
       {queue && (
         <div className="workspace-grid">
           <ShelterQueue sites={data.sites} full={page === 'relief-queue'} />
-          <Allocation data={data} confirm={workflow?.confirm} />
+          <Allocation data={data} confirm={workflow?.confirm} briefing={workflow?.briefing} />
           {page === 'overview' && !data.whatIf && (workflow?.activity ?? <Activity data={data} />)}
         </div>
       )}

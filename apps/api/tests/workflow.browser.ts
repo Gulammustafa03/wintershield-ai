@@ -54,7 +54,7 @@ async function browserFiles() {
 
 test(
   'coordinator browser · PKCE and real handler writes against DynamoDB Local',
-  { timeout: 120000 },
+  { timeout: 180000 },
   async (t) => {
     const { client, table } = await localDatabase(t)
     await seedScenario(client, table, seed)
@@ -93,6 +93,8 @@ test(
       expired = false,
       forbidden = false
     const writes: string[] = []
+    let briefings = 0
+    let malformed = false
     const headers = { 'access-control-allow-origin': origin }
     const gateway = async (
       path: string,
@@ -100,6 +102,7 @@ test(
       body: string | undefined,
       key: string,
       actor = subject,
+      revision?: string,
     ) =>
       handle(
         {
@@ -119,7 +122,11 @@ test(
               },
             }),
           },
-          headers: { 'content-type': 'application/json', 'idempotency-key': key },
+          headers: {
+            'content-type': 'application/json',
+            'idempotency-key': key,
+            'x-plan-revision': revision,
+          },
           ...(body ? { body } : {}),
         },
         { awsRequestId: randomUUID() },
@@ -147,7 +154,8 @@ test(
           headers: {
             ...headers,
             'access-control-allow-methods': 'POST, GET',
-            'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key',
+            'access-control-allow-headers':
+              'Authorization, Content-Type, Idempotency-Key, X-Plan-Revision',
           },
         })
       if (url.origin === domain) {
@@ -210,7 +218,22 @@ test(
       assert.equal(url.origin, api)
       assert.ok(req.headers().authorization === 'Bearer ' + access)
       const key = req.headers()['idempotency-key'] ?? ''
-      const result = await gateway(url.pathname, req.method(), req.postData() ?? undefined, key)
+      const revision = req.headers()['x-plan-revision']
+      if (url.pathname === '/v1/briefings') {
+        briefings++
+        assert.equal(req.method(), 'POST')
+        assert.ok(revision)
+        assert.deepEqual(req.postDataJSON(), { scenarioId: 'demo-v1' })
+        if (malformed) return route.fulfill({ headers, json: { data: { mode: 'bedrock' } } })
+      }
+      const result = await gateway(
+        url.pathname,
+        req.method(),
+        req.postData() ?? undefined,
+        key,
+        subject,
+        revision,
+      )
       if (req.method() === 'POST' && url.pathname.startsWith('/v1/dispatches')) {
         assert.ok(key)
         writes.push(key)
@@ -230,7 +253,10 @@ test(
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
     const capture = async (name: string) =>
-      page.screenshot({ path: resolve(output, name + '.png'), fullPage: true })
+      page.screenshot({
+        path: resolve(output, name + '.png'),
+        fullPage: !name.startsWith('briefing'),
+      })
     const click = (name: string) => button(name).click()
     const nav = async (name: string) => {
       if (page.viewportSize()!.width <= 1000) await click('Open navigation')
@@ -282,12 +308,43 @@ test(
       )
       assert.ok(!stored.includes(refresh) && !stored.includes(access))
       await inspect('overview')
+      const briefingButton = button('View allocation briefing')
+      assert.equal(briefings, 0)
+      await briefingButton.focus()
+      await page.keyboard.press('Enter')
+      await page.getByText('Rule-based explanation', { exact: true }).waitFor()
+      assert.equal(briefings, 1)
+      assert.deepEqual(await page.locator('.briefing-numbers dd').allTextContents(), [
+        '150',
+        '100',
+        '50',
+      ])
+      await inspect('briefing')
+      await page.locator('.briefing-evidence summary').click()
+      await page
+        .locator('.briefing-evidence')
+        .getByText(/Observed /)
+        .first()
+        .waitFor()
+      await inspect('briefing-sources', [320, 1440])
+      await page.keyboard.press('Escape')
+      assert.ok(await briefingButton.evaluate((el) => el.ownerDocument.activeElement === el))
+      malformed = true
+      await briefingButton.click()
+      await page.getByText(/The briefing is unavailable/).waitFor()
+      malformed = false
+      await click('Retry briefing')
+      await page.getByText('Rule-based explanation', { exact: true }).waitFor()
+      await click('Back to allocation')
+      assert.equal(briefings, 3)
+      assert.equal((await repo.dispatches!.activity({})).items.length, 0)
       await nav('Relief Queue 3 shelters')
       await page.locator('.simulation summary').click()
       await page.getByLabel('Available blankets').fill('20')
       await click('Preview only')
       await page.getByText('What-if preview · Reservations disabled', { exact: true }).waitFor()
       assert.equal(await button('Review allocation').count(), 0)
+      assert.equal(await briefingButton.count(), 0)
       assert.equal(writes.length, 0)
       await inspect('preview', [320, 1440])
       await nav('Dispatches')
@@ -321,6 +378,9 @@ test(
       await nav('Overview')
       await count('.delivered', '60')
       await count('.available', '40')
+      await briefingButton.click()
+      await page.getByText(/40 of 90 blankets still needed/).waitFor()
+      await click('Back to allocation')
       await click('Review allocation')
       const stale = await gateway(
         '/v1/dispatches',
@@ -335,6 +395,11 @@ test(
         'second-coordinator',
       )
       assert.equal(stale.statusCode, 201)
+      await click('Back')
+      await briefingButton.click()
+      await page.getByText(/The plan has changed/).waitFor()
+      await click('Back to allocation')
+      await click('Review allocation')
       await click('Confirm reservation')
       await heading('Dispatch conflict')
       await inspect('conflict', [320, 1440])

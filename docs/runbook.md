@@ -1,5 +1,75 @@
 # Verification runbook
 
+## Module 06 · Allocation briefings
+
+### Local verification and preflight
+
+On 20 December 2026 the checkout had no configured Bedrock region or model,
+AWS CLI, standard AWS credentials file, shared config file or AWS credential
+environment settings. No credential contents were read. No AWS model was
+invoked. **The verified local mode is rules.** The SDK is present only in
+the backend. A mock success is a contract test, not evidence of model access.
+
+1. Without Cognito configuration, run `npm run dev` and open **View
+   allocation briefing**. Confirm the rule-based label, 150 open, 100
+   proposed, 50 unmet and the synthetic source timestamps. Escape closes
+   the dialog and restores focus. A what-if plan has no briefing action.
+2. Use the clean verification sequence in Modules 04 and 05, including
+   `npm run test:dynamodb`, `npm run test:browser` and `npm run test:workflow`.
+   The workflow harness uses a test identity and the real handler with
+   DynamoDB Local. Its screenshots are in `test-results/workflow/briefing-*.png`.
+3. The browser sends only the scenario ID and an optional plan revision
+   precondition. After a 60-blanket reservation it should explain 40
+   proposed out of 90 still needed. If a concurrent update advances the
+   revision, close the dialog and refresh before requesting the new plan.
+
+### Optional Bedrock configuration for an approved environment
+
+Keep the feature disabled until the account owner has confirmed the AWS
+identity, inference region, model access, cost and data routing. Verify
+that the selected target supports text, system instructions and
+[Converse](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html).
+For a profile, check every destination region and exact foundation model
+ARN. Listing a model is insufficient evidence of permission to invoke it.
+Use the existing role or temporary credentials outside this repository.
+No AWS keys, model settings or model SDK belong in Vite settings.
+
+| SAM parameter        | Meaning                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| BedrockEnabled       | Defaults to false. Set true only after preflight. Maps to BEDROCK_ENABLED.            |
+| BedrockRegion        | Approved Runtime endpoint region. Maps to BEDROCK_REGION.                             |
+| BedrockModelId       | Exact model or profile ID without an ARN prefix. Maps to BEDROCK_MODEL_ID.            |
+| BedrockTargetType    | foundation-model (default), inference-profile or application-inference-profile        |
+| BedrockProfileModels | For profiles, comma-separated exact underlying model ARNs without spaces or wildcards |
+
+The client uses the configured region, even when different from the stack
+region. The IAM profile option targets the stack account in the selected
+region. The profile model list accepts commercial AWS ARNs. The Lambda
+does not need model listing or IAM administration privileges.
+
+For a future authorized smoke check, request one briefing in a synthetic
+scenario. Inspect the mode and request ID and verify invocation in the
+approved account. A 200 response in rules mode is valid fallback behavior
+and does not verify Bedrock. Do not save tokens, credentials or full
+provider messages. Set the feature flag to false to remove the optional
+invocation grant through the stack configuration.
+
+### Observed checks
+
+- 226 Vitest cases passed, including SDK command construction, bounded
+  payloads, denied access, timeout and abort, incomplete output, bad JSON,
+  invented facts, evidence freshness, authorization, stale versions and
+  both display modes. Provider responses in these tests were injected.
+- 13 DynamoDB Local scenarios passed. The briefing left the entire
+  scenario partition unchanged. The runner counts the enclosing test too.
+- 49 handler responses matched the documented schemas. The SAM transform
+  check verified the eight JWT-protected operations, public health, exact
+  origins, optional model policy, profile conditions and database grants.
+- Chrome completed 48 standalone and 31 connected layout and accessibility
+  checks. The connected harness also exercised a malformed briefing reply,
+  manual retry, stale-plan conflict and reservation after dismissal.
+  Local tests cannot prove Bedrock availability, cloud IAM or hosted login.
+
 ## Module 05 · Secure API and browser integration
 
 ### Local checks
@@ -89,7 +159,7 @@ npm run test:browser
 ```
 
 Repeat the packaged smoke test with `TABLE_NAME` set to a placeholder in
-the test process. The seven private operations should reject missing
+the test process. All private operations should reject missing
 authorization with 401 before a client is created. With no table configured
 those routes return 404. The health handler returns 200 in both cases.
 
