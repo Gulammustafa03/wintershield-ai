@@ -4,7 +4,9 @@ import { productionClient } from './db/client.ts'
 import { dynamoRepository } from './db/dynamo.ts'
 import type { ScenarioRepository } from './db/repository.ts'
 import { defaultPolicy } from './domain/planning.ts'
-import { failure, handleScenario, scenarioRoute, type Request } from './routes/scenario.ts'
+import { handleScenario, scenarioRoute } from './routes/scenario.ts'
+import { dispatchRoute, handleDispatch } from './routes/dispatch.ts'
+import { failure, success, coordinator, type Request } from './routes/http.ts'
 
 export function createHandler(
   repository?: () => ScenarioRepository,
@@ -17,12 +19,23 @@ export function createHandler(
     const health =
       event.requestContext.http.method === routes.health.method &&
       event.rawPath === routes.health.path
-    const route = repository && scenarioRoute(event)
-    const result = health
-      ? { status: 200, body: { data: { status: 'ok', service: 'wintershield' } } }
-      : route && repository
-        ? await handleScenario(route, event, repository, now, maxAgeMs)
-        : failure(404, 'NOT_FOUND', 'Route not found.')
+    const route = repository && (dispatchRoute(event) ?? scenarioRoute(event))
+
+    async function respond() {
+      if (health) return success({ status: 'ok', service: 'wintershield' })
+      if (!repository || !route) return failure(404, 'NOT_FOUND', 'Route not found.')
+      const actor = coordinator(event)
+      if (typeof actor !== 'string') return actor
+      switch (route.path) {
+        case routes.dispatches.path:
+        case routes.transition.path:
+        case routes.activity.path:
+          return handleDispatch(route, event, repository, actor, requestId, now, maxAgeMs)
+        default:
+          return handleScenario(route, event, repository, now, maxAgeMs)
+      }
+    }
+    const result = await respond()
 
     console.info(
       JSON.stringify({
@@ -44,7 +57,7 @@ export function createHandler(
   }
 }
 
-// Construct the AWS client only on an authorized read. Vite does not mount private routes.
+// Construct the AWS client only on an authorized operation. Vite does not mount private routes.
 const table = process.env.TABLE_NAME
 const age = Number(process.env.WEATHER_MAX_AGE_SECONDS)
 let store: ScenarioRepository | undefined

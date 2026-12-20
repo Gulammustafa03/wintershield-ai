@@ -42,7 +42,7 @@ export function priority(
   }
 }
 
-function evidence(
+export function evidence(
   record: Weather | undefined,
   override: number | undefined,
   now: number,

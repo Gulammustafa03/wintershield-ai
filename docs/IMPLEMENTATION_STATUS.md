@@ -1,13 +1,27 @@
 # WinterShield AI implementation status
 
-| Module                              | Branch                     | Review gate                                                                                                         |
-| ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 01 · Project foundation             | `feat/01-foundation`       | Reviewed and merged locally into `main` on 19 December 2026 at `5455946`. The original branch remains at `cbaff77`. |
-| 02 · The Winter Dispatch Room       | `feat/02-dispatch-room-ui` | Reviewed and merged locally into `main` on 19 December 2026 at `4707db2`. Preserved at `a927426`.                   |
-| 03 · Data and deterministic scoring | `feat/03-priority-engine`  | Locally verified on 20 December 2026. Awaiting review and merge into `main`.                                        |
-| 04 · Atomic dispatch                | `feat/04-atomic-dispatch`  | Not started. Requires Module 03 review, merge and a separate instruction.                                           |
+| Module                              | Branch                      | Review gate                                                                                                         |
+| ----------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 01 · Project foundation             | `feat/01-foundation`        | Reviewed and merged locally into `main` on 19 December 2026 at `5455946`. The original branch remains at `cbaff77`. |
+| 02 · The Winter Dispatch Room       | `feat/02-dispatch-room-ui`  | Reviewed and merged locally into `main` on 19 December 2026 at `4707db2`. Preserved at `a927426`.                   |
+| 03 · Data and deterministic scoring | `feat/03-priority-engine`   | Reviewed and merged locally into `main` on 20 December 2026 at `2e8ba40`. Preserved at `5c772d2`.                   |
+| 04 · Atomic dispatch                | `feat/04-atomic-dispatch`   | Locally tested on 20 December 2026. Awaiting review and merge into `main`.                                          |
+| 05 · Secure API/UI integration      | `feat/05-auth-and-workflow` | Not started. Requires Module 04 review, merge and authorization to proceed.                                         |
 
 ## Review record
+
+Module 04 adds versioned reservations, transit, delivery, cancellation,
+actor-bound retries, audit history and paged dispatch reads. The local
+database tests cover competing stock requests, conflicting transitions,
+stale evidence, response loss and inventory reconciliation. See the
+[verification runbook](runbook.md). The gateway still exposes only health.
+The browser has no write access.
+
+Before the Module 03 merge, a clean local clone passed installation,
+formatting, lint, strict types, 97 Vitest cases, five DynamoDB Local
+scenarios, both builds, SAM validation and packaging, artifact checks
+and 43 browser checks. The npm audit reported no known vulnerabilities.
+The merged tree matched the reviewed branch.
 
 Before the Module 02 merge, a clean clone passed `npm ci`, formatting,
 lint, strict types, all 54 tests, both web builds, Lambda and SAM checks
@@ -31,7 +45,7 @@ Module 02 adds a responsive, read-only workspace. It reuses the shared
 scenario contract, displays illustrative rankings and proposals, and
 preserves the real health interface under `#/system-status`. The demo
 shows no dispatch history or completed reservations. **Confirm reservation**
-is unavailable because no write API exists.
+is unavailable until the authenticated browser workflow is connected.
 
 - [Verification and limitations](runbook.md)
 - [Design and implementation decisions](architecture.md)

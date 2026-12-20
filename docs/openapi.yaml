@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: WinterShield AI
-  version: 0.3.0
+  version: 0.4.0
   description: Only health is mounted publicly. Private operations require a verified coordinator context and remain unmounted until the authentication module.
 servers:
   - url: http://127.0.0.1:5173
@@ -147,7 +147,116 @@ paths:
                   requestId: { $ref: '#/components/schemas/RequestId' }
                   data: { $ref: '#/components/schemas/Plan' }
         default: { $ref: '#/components/responses/Failure' }
+  /v1/dispatches:
+    get:
+      operationId: listDispatches
+      summary: List dispatches by ascending ID
+      parameters:
+        - $ref: '#/components/parameters/PageLimit'
+        - name: cursor
+          in: query
+          description: Resume after this dispatch ID.
+          schema: { $ref: '#/components/schemas/UUID' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/DispatchStatus' }
+      responses:
+        '200':
+          description: Limit applies before filtering. Continue until nextCursor is null, even after an empty page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  requestId: { $ref: '#/components/schemas/RequestId' }
+                  data:
+                    type: object
+                    required: [scenarioId, items, nextCursor]
+                    properties:
+                      scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+                      items:
+                        type: array
+                        maxItems: 50
+                        items: { $ref: '#/components/schemas/Dispatch' }
+                      nextCursor: { type: string, nullable: true, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: reserveBlankets
+      summary: Reserve blankets from an authoritative scenario snapshot
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Reservation' }
+      responses:
+        '201': { $ref: '#/components/responses/DispatchResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/dispatches/{id}/transition:
+    post:
+      operationId: transitionDispatch
+      summary: Start transit or cancel a reservation, or deliver an in-transit dispatch
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/UUID' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Transition' }
+      responses:
+        '200': { $ref: '#/components/responses/DispatchResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/activity:
+    get:
+      operationId: listActivity
+      summary: Read audit events in reverse timestamp order
+      parameters:
+        - $ref: '#/components/parameters/PageLimit'
+        - name: cursor
+          in: query
+          description: Use the previous nextCursor (UTC millisecond timestamp, underscore, event UUID).
+          schema: { $ref: '#/components/schemas/ActivityCursor' }
+      responses:
+        '200':
+          description: Continue until nextCursor is null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  requestId: { $ref: '#/components/schemas/RequestId' }
+                  data:
+                    type: object
+                    required: [scenarioId, items, nextCursor]
+                    properties:
+                      scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+                      items:
+                        type: array
+                        maxItems: 50
+                        items: { $ref: '#/components/schemas/Activity' }
+                      nextCursor: { type: string, nullable: true }
+        default: { $ref: '#/components/responses/Failure' }
 components:
+  parameters:
+    PageLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Reuse only for retries by the same actor with the same operation and input.
+      schema: { $ref: '#/components/schemas/UUID' }
   securitySchemes:
     coordinatorJWT:
       type: http
@@ -155,8 +264,23 @@ components:
       bearerFormat: JWT
       description: Requires an access token verified by API Gateway and coordinator group membership.
   responses:
+    DispatchResult:
+      description: The committed dispatch snapshot. Equivalent retries replay the original snapshot and status with a new request ID.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, requestId]
+            properties:
+              data: { $ref: '#/components/schemas/Dispatch' }
+              requestId: { $ref: '#/components/schemas/RequestId' }
+    Conflict:
+      description: CONFLICT for a stale snapshot, insufficient stock or demand, or disallowed transition. IDEMPOTENCY_CONFLICT for a key bound to another request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
     Failure:
-      description: Invalid request (400), unauthenticated (401), forbidden (403), missing scenario (404) or temporarily unavailable (503).
+      description: Invalid request (400), unauthenticated (401), forbidden (403), missing record (404) or temporarily unavailable (503).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -166,7 +290,68 @@ components:
     ShelterId: { type: string, enum: [A, B, C] }
     Count: { type: integer, minimum: 0 }
     Temperature: { type: number, minimum: -100, maximum: 70 }
-    Version: { type: integer, minimum: 1 }
+    Version: { type: integer, minimum: 1, maximum: 9007199254740991 }
+    UUID: { type: string, format: uuid }
+    Actor: { type: string, pattern: '^[a-zA-Z0-9._:-]{1,128}$' }
+    Quantity: { type: integer, minimum: 1, maximum: 1000000000 }
+    DispatchStatus: { type: string, enum: [RESERVED, IN_TRANSIT, DELIVERED, CANCELLED] }
+    ActivityCursor:
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z_[a-fA-F0-9-]{36}$'
+    Reservation:
+      type: object
+      additionalProperties: false
+      required: [scenarioId, shelterId, qty, expected]
+      properties:
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        shelterId: { $ref: '#/components/schemas/ShelterId' }
+        qty: { $ref: '#/components/schemas/Quantity' }
+        expected:
+          type: object
+          additionalProperties: false
+          required: [stockVersion, scenarioVersion, shelterVersion, weatherVersion]
+          properties:
+            stockVersion: { $ref: '#/components/schemas/Version' }
+            scenarioVersion: { $ref: '#/components/schemas/Version' }
+            shelterVersion: { $ref: '#/components/schemas/Version' }
+            weatherVersion: { $ref: '#/components/schemas/Version' }
+    Transition:
+      type: object
+      additionalProperties: false
+      required: [toStatus, expectedVersion]
+      properties:
+        toStatus: { $ref: '#/components/schemas/DispatchStatus' }
+        expectedVersion: { $ref: '#/components/schemas/Version' }
+    Dispatch:
+      type: object
+      additionalProperties: false
+      required: [id, shelterId, qty, actorSub, status, version, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        shelterId: { $ref: '#/components/schemas/ShelterId' }
+        qty: { $ref: '#/components/schemas/Quantity' }
+        actorSub: { $ref: '#/components/schemas/Actor' }
+        status: { $ref: '#/components/schemas/DispatchStatus' }
+        version: { $ref: '#/components/schemas/Version' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Activity:
+      type: object
+      additionalProperties: false
+      required:
+        [id, at, actorSub, action, dispatchId, shelterId, qty, requestId, beforeStatus, afterStatus]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        at: { type: string, format: date-time }
+        actorSub: { $ref: '#/components/schemas/Actor' }
+        action: { type: string, enum: [RESERVE, START_TRANSIT, DELIVER, CANCEL] }
+        dispatchId: { $ref: '#/components/schemas/UUID' }
+        shelterId: { $ref: '#/components/schemas/ShelterId' }
+        qty: { $ref: '#/components/schemas/Quantity' }
+        requestId: { $ref: '#/components/schemas/RequestId' }
+        beforeStatus:
+          { type: string, nullable: true, enum: [RESERVED, IN_TRANSIT, DELIVERED, CANCELLED, null] }
+        afterStatus: { $ref: '#/components/schemas/DispatchStatus' }
     Fraction: { type: number, minimum: 0, maximum: 1 }
     Shelter:
       type: object

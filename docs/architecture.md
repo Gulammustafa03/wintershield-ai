@@ -1,10 +1,77 @@
 # Architecture decisions
 
+## Module 04 · Atomic dispatch
+
+### Consistency and inventory
+
+The [dispatch service](../apps/api/src/services/dispatch.ts) accepts
+strictly parsed commands. The gateway subject identifies the coordinator.
+The dispatch retains its creator while each audit record identifies the
+operator who performed that particular action. The Vite adapter has no
+dispatch store. Private gateway routes remain unmounted.
+
+The [DynamoDB adapter](../apps/api/src/db/dispatch.ts) reads META, stock,
+the selected shelter and its weather in one transactional read. The
+[domain rules](../apps/api/src/domain/dispatch.ts) compare all four versions
+with the confirmed snapshot. They reuse the planner's weather checks and
+recompute the gap. A coordinator can choose a positive integer up to the
+smaller of current supply and open demand. Proposed quantities are advisory.
+Missing or stale evidence blocks a new reservation. A what-if override,
+caller-supplied actor or score fails validation.
+
+The [transaction builder](../apps/api/src/db/transaction.ts) combines each
+update with its condition so a key appears only once in
+[TransactWriteItems](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html).
+Reservation checks stock, shelter counts and versions, weather version
+and scenario version. A transition checks dispatch version, prior status,
+site and quantity. Affected counters are compared with their pre-read
+values and versions. Every operation inserts a unique audit event and
+a receipt in the same transaction.
+
+| Action        | Dispatch               | Stock             | Shelter                    |
+| ------------- | ---------------------- | ----------------- | -------------------------- |
+| Reserve       | Create RESERVED        | Subtract quantity | Increase reserved          |
+| Start transit | RESERVED → IN_TRANSIT  | Unchanged         | Unchanged                  |
+| Deliver       | IN_TRANSIT → DELIVERED | Unchanged         | Move reserved to delivered |
+| Cancel        | RESERVED → CANCELLED   | Restore quantity  | Decrease reserved          |
+
+Delivery and cancellation are terminal. The tests reconcile initial stock
+with available plus active and delivered quantities. Each shelter's reserved
+and delivered totals must match its dispatches and stay within the request.
+
+### Retries, queries and permissions
+
+The key pair `IDEMP#<subject>` and `KEY#<uuid>` identifies a receipt.
+The SHA-256 digest covers the subject, method, concrete path and normalized
+request body. A strongly consistent read runs before work and again after
+any preparation or commit failure. Each receipt stores the original dispatch
+snapshot and HTTP status so even a later delivery cannot change a replay.
+A new invocation gets its own request ID. Only receipts have a 24-hour TTL.
+An expired receipt still binds its key until DynamoDB removes it.
+
+Changed input on a retained key returns 409 with `IDEMPOTENCY_CONFLICT`.
+Stale decisions and conflicting writes return 409 with `CONFLICT`.
+The handler returns a sanitized 503 on unexpected storage errors. A client
+retrying an uncertain outcome must retain the original key and input.
+
+List reads use consistent prefix queries on the scenario partition.
+Dispatches sort by UUID and audit events by descending UTC timestamp
+with a UUID tie-breaker. The cursor represents the last evaluated row.
+The default budget is 20 rows, with a maximum of 50. Status filtering
+happens after evaluation, so even an empty page can have a next cursor.
+
+The Lambda role scopes reads to scenario data and receipt lookups. Its
+write permissions use [DynamoDB transaction conditions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis-iam.html)
+and partition prefixes. There are no scan or delete grants. The application
+only appends audit rows via conditional puts. This shared partition design
+does not isolate audit items from a compromised role with scenario update
+permissions. A production audit store would need separate controls.
+
 ## Module 03 · Data and deterministic scoring
 
 ### Read boundary
 
-The Lambda recognizes the three [private operations](openapi.yaml) when
+The Lambda recognizes the three [planning operations](openapi.yaml) when
 `TABLE_NAME` is configured. Each requires API Gateway authorizer claims
 for an access token with a subject and the coordinator group. A header or
 body cannot supply those claims. This is a boundary check for an upstream
@@ -22,7 +89,7 @@ three SHELTER items and three WEATHER items. TTL uses `expiresAt`. The
 seed items deliberately have no expiry.
 
 The [repository interface](../apps/api/src/db/repository.ts) provides
-read-only fixture and DynamoDB implementations. The DocumentClient uses
+a read-only fixture and a DynamoDB implementation. The DocumentClient uses
 strongly consistent GetItem and [prefix Query](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html)
 requests. Reads are bounded to the three approved shelter IDs. The API
 cursor is the last ID returned. The adapter reconstructs the partition and
@@ -33,8 +100,8 @@ or client-provided database keys are accepted.
 Independent reads do not provide a transactional snapshot. The contract
 checks the stock balance, nonnegative counts, timestamps, source modes,
 record keys and versions. Inconsistent reads fail closed. The preview
-returns the exact versions used, which a future reservation must recheck.
-The Lambda has no DynamoDB write permissions. The CLI queries for any
+returns the exact versions used, which reservations recheck.
+The separate seed CLI queries for any
 pre-existing item before issuing one [conditional transaction](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html).
 Every put requires an absent key. No public seed or reset route exists.
 
@@ -60,8 +127,7 @@ Every put requires an absent key. No public seed or reset route exists.
   open demand. It measures no completed deliveries.
 - The UI uses illustrative score bands starting at 60 and 45. A computed
   eligibility flag is false for what-if plans, unmet review requirements
-  and zero allocations. Even an eligible plan cannot trigger a reservation
-  in this module. No write endpoint is implemented.
+  and zero allocations. Previewing a plan never triggers a reservation.
 
 ## Module 02 · The Winter Dispatch Room
 

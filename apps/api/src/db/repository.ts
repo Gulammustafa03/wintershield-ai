@@ -6,8 +6,10 @@ import {
   type ShelterPage,
 } from '@wintershield/contracts'
 import { shelterId } from '../domain/planning.ts'
+import type { DispatchStore } from './dispatch.ts'
 
 export interface ScenarioRepository {
+  dispatches?: DispatchStore
   read(): Promise<Scenario | null>
   shelters(page: ShelterPage): Promise<{
     mode: Scenario['meta']['mode']
