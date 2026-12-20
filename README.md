@@ -139,6 +139,25 @@ rules. If the data cannot be read, the dialog reports the error and the
 coordinator can close it and continue. See the [preflight and verification
 notes](docs/runbook.md).
 
+## Module 07 · Local deployment packages
+
+**No AWS resources were created.** The local release includes a SAM
+backend bundle and two static sites. From a clean checkout, follow
+[the release runbook](docs/deployment.md) to validate and build SAM,
+then run `npm run package:local` and `npm run test:packages`.
+
+| File under `release/local/` | Purpose                                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `wintershield-demo.zip`     | Read-only simulation with fictional data and rule-based explanations. No API or login.                    |
+| `wintershield-setup.zip`    | Standard static shell for establishing a hosting origin. Private workspace and health remain unavailable. |
+| `wintershield-sam.zip`      | Built template and bundled Node 22 handler for a future approved SAM deployment.                          |
+| `SHA256SUMS`                | Checksums for all three ZIPs.                                                                             |
+
+The [verification workflow](.github/workflows/verify.yml) has read-only
+repository permissions and no deployment step. To package a connected
+site later, supply verified stack outputs as described in the runbook.
+The local simulation and bootstrap site cannot create dispatches.
+
 ## Builds and checks
 
 | Command                | Purpose                                                                                                                                           |

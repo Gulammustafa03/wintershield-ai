@@ -1,5 +1,6 @@
 **/dist/
 **/dist-demo/
+release/
 .aws-sam/
 .local/
 coverage/

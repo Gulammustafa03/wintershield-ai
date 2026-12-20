@@ -9,6 +9,21 @@ type Check =
 const titles = { checking: 'Checking API…', failed: 'Check failed', online: 'API online' }
 
 export function SystemStatus() {
+  if (import.meta.env.VITE_STATIC_OFFLINE === 'true') {
+    return (
+      <section className="sheet empty" role="status">
+        <h1>API not connected</h1>
+        <p>This static package has no API endpoint. Service health has not been checked.</p>
+        <a className="text-link" href="#/overview">
+          Back to overview
+        </a>
+      </section>
+    )
+  }
+  return <ApiStatus />
+}
+
+function ApiStatus() {
   const [attempt, setAttempt] = useState(0)
   const [check, setCheck] = useState<Check>({ state: 'checking' })
   useEffect(() => {

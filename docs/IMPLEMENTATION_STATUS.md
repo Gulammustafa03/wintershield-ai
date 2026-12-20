@@ -7,10 +7,23 @@
 | 03 · Data and deterministic scoring | `feat/03-priority-engine`   | Reviewed and merged locally into `main` on 20 December 2026 at `2e8ba40`. Preserved at `5c772d2`.                   |
 | 04 · Atomic dispatch                | `feat/04-atomic-dispatch`   | Reviewed and merged locally on 20 December 2026 at `e924813`. Preserved at `c03e265`.                               |
 | 05 · Secure API/UI integration      | `feat/05-auth-and-workflow` | Reviewed and merged locally on 20 December 2026 at `6d05211`. Preserved at `93419e1`.                               |
-| 06 · AI briefings                   | `feat/06-bedrock-briefing`  | Verified locally with rules and injected provider responses on 20 December 2026. Awaiting review and merge.         |
-| 07 · Deployment and operations      | `feat/07-aws-deployment`    | Not started. Requires Module 06 review, merge and authorization to proceed.                                         |
+| 06 · AI briefings                   | `feat/06-bedrock-briefing`  | Reviewed and merged locally on 20 December 2026 at `c4ebbc9`. Preserved at `c692197`.                               |
+| 07 · Deployment and operations      | `feat/07-aws-deployment`    | Local verification and packaging only, by owner request. Awaiting review and merge.                                 |
+| 08 · Polish and submission          | `feat/08-demo-and-docs`     | Not started. Requires Module 07 review, merge and authorization to proceed.                                         |
 
 ## Review record
+
+Module 07 adds stage throttling, optional concurrency reservation,
+separate seeding permissions, retained data and logs, offline SAM checks,
+read-only CI and tested ZIP packaging. The [deployment runbook](deployment.md)
+distinguishes the local artifacts from future AWS steps. No infrastructure,
+budget, hosted URL or connected production ZIP was created. GitHub Actions
+has not run remotely.
+
+Before merging Module 06, a clean clone passed installation, audit,
+formatting, lint, strict TypeScript, 226 Vitest cases, 13 local database
+scenarios, 49 response comparisons, both builds, SAM and artifact checks,
+and 79 browser checks. The merged tree matched the reviewed feature.
 
 Module 06 adds a protected, read-only allocation briefing. The local
 browser checks exercise the **Rule-based explanation** fallback, source

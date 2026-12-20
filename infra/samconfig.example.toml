@@ -5,3 +5,11 @@ region = "ap-south-1"
 
 [default.validate.parameters]
 lint = true
+
+# Only for an approved future deployment. Supply the exact domain and
+# origin parameters separately. Do not save credentials in SAM configuration.
+[default.deploy.parameters]
+stack_name = "wintershield-demo"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true

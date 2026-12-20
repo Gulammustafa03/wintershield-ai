@@ -1,11 +1,13 @@
 // All HTTP traffic is intercepted inside this test. No login or test-claims path ships in the app.
 import assert from 'node:assert/strict'
 import { randomUUID, createHash } from 'node:crypto'
-import { readFile, mkdir } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
-import { build } from 'vite'
+import { unzipSync } from 'fflate'
+import { buildWebArchive } from '../../../scripts/artifacts.ts'
 import axe from 'axe-core'
+import { routes } from '@wintershield/contracts/routes'
 import { chromium } from 'playwright-core'
 import seed from '../../../fixtures/demo-v1.json' with { type: 'json' }
 import { localDatabase } from './localDatabase.ts'
@@ -23,33 +25,18 @@ const output = resolve('test-results/workflow')
 const encoded = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url')
 
 async function browserFiles() {
-  const settings = {
-    VITE_COGNITO_CLIENT_ID: clientId,
-    VITE_COGNITO_ISSUER: issuer,
-    VITE_COGNITO_DOMAIN: domain,
-    VITE_API_URL: api,
-    VITE_REDIRECT_URI: origin + '/',
-    VITE_LOGOUT_URI: origin + '/',
-  }
-  const result = await build({
-    root: resolve('apps/web'),
-    envFile: false,
-    logLevel: 'error',
-    define: Object.fromEntries(
-      Object.entries(settings).map(([key, v]) => ['import.meta.env.' + key, JSON.stringify(v)]),
-    ),
-    build: { write: false },
+  // Exercise the actual connected ZIP pipeline without publishing a test configuration.
+  const zip = await buildWebArchive({
+    client: clientId,
+    issuer,
+    domain,
+    api,
+    redirect: origin + '/',
+    logout: origin + '/',
   })
-  assert.ok(!Array.isArray(result) && 'output' in result)
-  const files = new Map<string, Buffer>()
-  for (const item of result.output) {
-    const body = Buffer.from(item.type === 'asset' ? item.source : item.code)
-    assert.ok(!body.includes('Yamuna Community Hall') && !body.includes('local-test-coordinator'))
-    files.set('/' + item.fileName, body)
-  }
-  for (const name of ['shield.svg', 'ridge.svg', 'winter-night.svg'])
-    files.set('/' + name, await readFile('apps/web/public/' + name))
-  return files
+  return new Map(
+    Object.entries(unzipSync(zip)).map(([name, bytes]) => ['/' + name, Buffer.from(bytes)]),
+  )
 }
 
 test(
@@ -61,6 +48,7 @@ test(
     const repo = dynamoRepository(client, table)
     const handle = createHandler(() => repo)
     const files = await browserFiles()
+    const logs = t.mock.method(console, 'info', () => {})
     await mkdir(output, { recursive: true })
     const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
     t.after(() => browser.close())
@@ -437,6 +425,23 @@ test(
       await page.getByText('Test logout complete').waitFor()
       assert.ok(revoked)
       assert.deepEqual(issues, [])
+      const statuses = new Set<number>()
+      for (const entry of logs.mock.calls) {
+        assert.equal(entry.arguments.length, 1)
+        const record = JSON.parse(String(entry.arguments[0]))
+        assert.deepEqual(Object.keys(record).sort(), ['duration', 'requestId', 'route', 'status'])
+        assert.match(record.requestId, /^[0-9a-f-]{36}$/)
+        assert.ok(Number.isInteger(record.duration) && record.duration >= 0)
+        assert.ok(
+          Object.values(routes).some((route) => route.method + ' ' + route.path === record.route),
+        )
+        statuses.add(record.status)
+      }
+      for (const status of [200, 201, 401, 403, 409]) assert.ok(statuses.has(status))
+      t.diagnostic(
+        logs.mock.calls.length +
+          ' local handler log entries checked for allowed fields and fixed routes',
+      )
       t.diagnostic(scans + ' authenticated workflow and login layout/axe scans passed')
     } catch (error) {
       await capture('failure')

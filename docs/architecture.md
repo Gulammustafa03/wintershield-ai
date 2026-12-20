@@ -1,5 +1,37 @@
 # Architecture decisions
 
+## Module 07 · Release boundaries
+
+The API remains one Lambda. Its role is separate from the optional
+short-lived seeding role. The latter trusts one named role in the stack
+account and grants only a partition query and transactional puts on the
+scenario partition. The CLI checks emptiness and uses conditional puts.
+These application conditions do not make the IAM grant insert-only.
+Remove the temporary role after initialization. Neither role deploys
+infrastructure.
+
+The [SAM template](../infra/template.yaml) uses configurable API route
+limits and a separate lower target on briefings. The Lambda timeout is
+below the browser deadline. A zero value for the template's concurrency
+parameter omits the property entirely. An explicit zero on the Lambda
+resource itself would stop processing. The table and log group are retained
+on removal and replacement. Existing retention of log events remains
+seven days.
+
+The [release builder](../scripts/artifacts.ts) compiles the frontend in
+memory with explicit settings. It accepts only known build outputs, three
+public SVGs and the demo fixture in demo mode. Connected builds select six
+public values from stack outputs and check the return URLs, API region,
+pool and login domain before building. Deployment configuration never
+comes from the browser query string. Static offline packages show an
+unavailable service status without probing the hosting domain for an API.
+
+The connected browser suite tests the same archive builder with intercepted
+identity traffic. Local verification checks generated IAM and route
+bindings before packaging. ZIP entries have normalized timestamps for
+repeatable hashes. The Git history and application timestamps are unchanged.
+See [release procedures and limitations](deployment.md).
+
 ## Module 06 · Allocation briefings
 
 ### Current plan and private inputs

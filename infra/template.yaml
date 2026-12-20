@@ -3,6 +3,34 @@ Transform: AWS::Serverless-2016-10-31
 Description: WinterShield coordinator API and managed sign-in
 
 Parameters:
+  ApiRateLimit:
+    Type: Number
+    Default: 8
+    MinValue: 1
+    MaxValue: 50
+    Description: Target steady requests per second per route
+  ApiBurstLimit:
+    Type: Number
+    Default: 16
+    MinValue: 1
+    MaxValue: 100
+  FunctionTimeout:
+    Type: Number
+    Default: 8
+    MinValue: 5
+    MaxValue: 9
+    Description: Seconds, below the browser request deadline
+  ReservedConcurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    MaxValue: 25
+    Description: Zero omits the reservation. Set a positive integer only after checking the account quota.
+  SeedOperatorRole:
+    Type: String
+    Default: ''
+    Description: Optional existing IAM role name or path and name in this account, with no leading slash
+    AllowedPattern: '^$|^[a-zA-Z0-9+=,.@_-]+(/[a-zA-Z0-9+=,.@_-]+)*$'
   BedrockEnabled:
     Type: String
     Default: 'false'
@@ -64,6 +92,8 @@ Rules:
         AssertDescription: Include the exact underlying model ARNs for a profile.
 
 Conditions:
+  ReserveCapacity: !Not [!Equals [!Ref ReservedConcurrency, '0']]
+  EnableSeedRole: !Not [!Equals [!Ref SeedOperatorRole, '']]
   EnableBedrock: !Equals [!Ref BedrockEnabled, 'true']
   UseProfile: !And
     - !Not [!Equals [!Ref BedrockTargetType, foundation-model]]
@@ -72,6 +102,8 @@ Conditions:
 Resources:
   WinterShieldData:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -163,6 +195,13 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: $default
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ApiRateLimit
+        ThrottlingBurstLimit: !Ref ApiBurstLimit
+      RouteSettings:
+        'POST /v1/briefings':
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 2
       CorsConfiguration:
         AllowOrigins:
           - !Ref WebOrigin
@@ -180,9 +219,42 @@ Resources:
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       LogGroupName: !Sub '/wintershield/${AWS::StackName}/api'
       RetentionInDays: 7
+
+  SeedRole:
+    Type: AWS::IAM::Role
+    Condition: EnableSeedRole
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${SeedOperatorRole}'
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InitializeDemoPartition
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !GetAtt WinterShieldData.Arn
+                Condition:
+                  'ForAllValues:StringEquals':
+                    'dynamodb:LeadingKeys': ['SCENARIO#demo-v1']
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !GetAtt WinterShieldData.Arn
+                Condition:
+                  StringEquals:
+                    'dynamodb:EnclosingOperation': TransactWriteItems
+                  'ForAllValues:StringEquals':
+                    'dynamodb:LeadingKeys': ['SCENARIO#demo-v1']
 
   ApiRole:
     Type: AWS::IAM::Role
@@ -231,7 +303,7 @@ Resources:
                     'dynamodb:EnclosingOperation': TransactWriteItems
                   'ForAllValues:StringLike':
                     'dynamodb:LeadingKeys': ['SCENARIO#demo-v1', 'IDEMP#*']
-        - PolicyName: WriteHealthLogs
+        - PolicyName: WriteApiLogs
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
@@ -283,8 +355,10 @@ Resources:
           BEDROCK_ENABLED: !Ref BedrockEnabled
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           BEDROCK_REGION: !Ref BedrockRegion
-      MemorySize: 128
-      Timeout: 5
+      MemorySize: 256
+      Timeout: !Ref FunctionTimeout
+      ReservedConcurrentExecutions:
+        !If [ReserveCapacity, !Ref ReservedConcurrency, !Ref 'AWS::NoValue']
       LoggingConfig:
         LogGroup: !Ref ApiLogGroup
       Events:
@@ -355,6 +429,17 @@ Resources:
             PayloadFormatVersion: '2.0'
 
 Outputs:
+  WebOrigin:
+    Value: !Ref WebOrigin
+  ApiLogGroupName:
+    Value: !Ref ApiLogGroup
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  SeedRoleArn:
+    Condition: EnableSeedRole
+    Value: !GetAtt SeedRole.Arn
+  CoordinatorGroup:
+    Value: !Ref Coordinators
   PoolId:
     Value: !Ref Pool
   CognitoIssuer:

@@ -1,5 +1,19 @@
 # Verification runbook
 
+## Module 07 · Local release and operational checks
+
+Use [the deployment runbook](deployment.md) for artifact creation,
+checksums, role separation, origin settings and the gated cloud procedure.
+The owner selected local verification only. The following sections record
+earlier module checks and explain how to set up the local dependencies.
+
+On 20 December 2026 local verification covered 246 Vitest cases, 13
+DynamoDB Local scenarios, 48 read-only and 31 connected Chrome checks
+plus ten checks on the static ZIPs at five widths. The connected harness
+used a test identity and checked the log field allowlist on success,
+unauthorized, forbidden and conflict responses. These are local log
+records. CloudWatch ingestion and AWS authorization were not exercised.
+
 ## Module 06 · Allocation briefings
 
 ### Local verification and preflight

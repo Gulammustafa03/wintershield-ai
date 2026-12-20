@@ -1,0 +1,51 @@
+name: Verify WinterShield
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_DEFAULT_REGION: ap-south-1
+      SAM_CLI_TELEMETRY: '0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --no-fund --no-audit
+      - name: Verify workspaces
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npm run build:demo
+          npm run smoke
+      - name: Verify local SAM package and permissions
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sam"
+          source "$RUNNER_TEMP/sam/bin/activate"
+          python -m pip install --disable-pip-version-check aws-sam-cli==1.175.0
+          sam validate --lint --template-file infra/template.yaml --region "$AWS_DEFAULT_REGION"
+          sam build --template-file infra/template.yaml --region "$AWS_DEFAULT_REGION"
+          python scripts/check_infra.py
+          TABLE_NAME=verification-only npm run smoke -- .aws-sam/build/ApiFunction/handler.mjs
+      - name: Build and inspect local archives
+        run: |
+          npm run package:local
+          npm run test:packages
