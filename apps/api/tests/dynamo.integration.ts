@@ -18,6 +18,7 @@ import { dynamoRepository } from '../src/db/dynamo.ts'
 import { ExistingScenario, seedScenario } from '../src/db/seed.ts'
 import { createHandler } from '../src/handler.ts'
 import type { Request } from '../src/routes/scenario.ts'
+import { checkDispatches } from './dispatch.integration.ts'
 
 const run = promisify(execFile)
 
@@ -186,4 +187,5 @@ test('DynamoDB Local · isolated in-memory scenario', { timeout: 90000 }, async 
     assert.equal(attempts.filter((a) => a.status === 'fulfilled').length, 1)
     assert.deepEqual(await dynamoRepository(client, competing).read(), seed)
   })
+  await checkDispatches(t, client, createTable)
 })

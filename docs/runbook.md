@@ -1,5 +1,57 @@
 # Verification runbook
 
+## Module 04 · Atomic dispatch
+
+Use the Node, Java and DynamoDB Local setup in Module 03 below. From this
+repository, run the following checks with no AWS credentials required.
+
+```sh
+npm ci
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run test:dynamodb
+npm run build
+npm run smoke
+sam validate --lint --template-file infra/template.yaml --region ap-south-1
+sam build --template-file infra/template.yaml --region ap-south-1
+npm run smoke -- .aws-sam/build/ApiFunction/handler.mjs
+npm run build:demo
+npm run test:browser
+```
+
+Repeat the packaged smoke test with `TABLE_NAME` set to a placeholder in
+the test process. The seven private operations should reject missing
+authorization with 401 before a client is created. With no table configured
+those routes return 404. The health handler returns 200 in both cases.
+
+### Local verification · 20 December 2026
+
+- 154 Vitest cases passed in eight files. They cover request validation,
+  the transition matrix, evidence checks, stale snapshots, actor identity,
+  transaction structure, error classification and earlier modules.
+- The DynamoDB Local suite passed 12 scenarios, including the five earlier
+  checks. The Node test runner also counts the enclosing test. The suite
+  uses the real SDK, isolated tables and synthetic data. Trusted claims
+  are supplied directly to the handler in the tests.
+- Two requests read version one with 100 blankets available. Requests for
+  60 and 50 produced one 201 and one 409, one dispatch, one audit event
+  and one receipt. Concurrent retries with a shared key returned the
+  same dispatch. Changing the body or route on that key produced a 409.
+- A 60-blanket reservation left 40 available. Delivery moved all 60
+  from reserved to delivered with 40 still available. In a separate test,
+  cancellation restored the stock to 100 exactly once. Competing transit
+  and cancellation requests committed one transition.
+- A weather version change between read and write prevented all reservation
+  effects. A lost response after a successful commit was recovered from the
+  stored receipt. History, pagination and filtered continuation passed.
+- A local check validated 47 handler responses against the OpenAPI schema
+  components. The SAM transform check verified the health-only gateway,
+  key schema, TTL, partition restrictions and transaction-only writes.
+  DynamoDB Local cannot verify cloud IAM or hosted gateway authentication.
+  Java 25 warned about native library access for SQLite.
+
 ## Module 03 · Read operations and previews
 
 From the repository root use Node 22.18+ in the 22.x series and npm 10+.
@@ -30,7 +82,7 @@ targets and never creates or deletes tables.
   `AWS_REGION`. Use the stack's `TableName` output and a short-lived
   operator role scoped to Query and conditional PutItem on that table and
   partition. Do not supply keys in the repository, frontend or CLI arguments.
-  The application Lambda has only GetItem and Query for this partition.
+  The application Lambda does not run the seed command.
 
 The CLI validates the complete synthetic fixture and refuses an occupied
 partition, even if some records are missing. A successful initial run

@@ -49,7 +49,7 @@ the site indicator at 45%, 40% and 15%. It is an illustrative logistics
 policy. It makes no health or safety predictions. Missing or stale weather
 triggers human review and removes the cold term from the calculation.
 
-The Lambda implements three private operations for an authorized coordinator.
+The Lambda implements three private planning operations for a coordinator.
 Only health is mounted on the public gateway. The dispatch room continues
 to run locally against the synthetic fixture, using the same pure calculation.
 
@@ -69,6 +69,26 @@ body models a 25-blanket supply and a colder forecast for site C.
 
 See [database setup and tests](docs/runbook.md) for DynamoDB Local and
 the separate, insert-only seed command.
+
+## Module 04 · Atomic dispatch
+
+The Lambda accepts dispatch commands at its private handler boundary.
+The browser demo remains read-only. Use `npm run test:dynamodb` with the
+[local setup](docs/runbook.md) to exercise the full workflow with synthetic
+data, a disposable database and test coordinator claims.
+
+| Operation                             | Behavior                                                                |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /v1/dispatches`                 | Reserve a quantity against current stock, demand and evidence versions. |
+| `POST /v1/dispatches/{id}/transition` | Start transit, confirm delivery or cancel a reservation before transit. |
+| `GET /v1/dispatches`                  | List dispatches, optionally filtered by status.                         |
+| `GET /v1/activity`                    | Read audit events, newest timestamp first.                              |
+
+Each write requires JSON, a UUID `Idempotency-Key` and the relevant
+versions. A retry with the same key and input returns the original result.
+On a conflict, refresh the data and review the decision before submitting
+a new action. See the [request schemas](docs/openapi.yaml) and
+[transaction design](docs/architecture.md).
 
 ## Builds and checks
 
@@ -102,13 +122,13 @@ explicit `VITE_API_URL`. Never place secrets in frontend settings.
 
 For SAM checks and observed results, see the [runbook](docs/runbook.md).
 The [architecture notes](docs/architecture.md) and
-[OpenAPI contract](docs/openapi.yaml) describe the design and public API.
+[OpenAPI contract](docs/openapi.yaml) describe the public and private operations.
 
 ## Limits and credits
 
 Verified locally with the AWS SDK and DynamoDB Local. The SAM template
-defines the on-demand table and a read-only Lambda role. Cognito and
-public gateway integration of private operations, dispatch writes, AI
-inference and live AWS deployment remain out of scope for this module.
+defines the on-demand table and limits Lambda writes to transactions.
+Cognito, private gateway routes, browser writes, AI inference and live
+AWS deployment remain outside this module.
 ChatGPT assisted with the blueprint and OpenAI Codex assisted with
 implementation and verification. See [attributions](ATTRIBUTIONS.md).

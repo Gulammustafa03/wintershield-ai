@@ -7,6 +7,7 @@ import {
   type ShelterId,
 } from '@wintershield/contracts'
 import { pageOf, type ScenarioRepository } from './repository.ts'
+import { dispatchStore } from './dispatch.ts'
 
 export function dynamoRepository(
   client: DynamoDBDocumentClient,
@@ -41,6 +42,7 @@ export function dynamoRepository(
   }
 
   return {
+    dispatches: dispatchStore(client, table),
     async read() {
       const [meta, stock, shelters, weather] = await Promise.all([
         get('META'),

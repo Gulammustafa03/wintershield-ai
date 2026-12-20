@@ -69,6 +69,32 @@ Resources:
                 Condition:
                   'ForAllValues:StringEquals':
                     'dynamodb:LeadingKeys': ['SCENARIO#demo-v1']
+        - PolicyName: CommitDispatchTransactions
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !GetAtt WinterShieldData.Arn
+                Condition:
+                  'ForAllValues:StringLike':
+                    'dynamodb:LeadingKeys': ['IDEMP#*']
+              - Effect: Allow
+                Action: [dynamodb:ConditionCheckItem, dynamodb:UpdateItem]
+                Resource: !GetAtt WinterShieldData.Arn
+                Condition:
+                  StringEquals:
+                    'dynamodb:EnclosingOperation': TransactWriteItems
+                  'ForAllValues:StringEquals':
+                    'dynamodb:LeadingKeys': ['SCENARIO#demo-v1']
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !GetAtt WinterShieldData.Arn
+                Condition:
+                  StringEquals:
+                    'dynamodb:EnclosingOperation': TransactWriteItems
+                  'ForAllValues:StringLike':
+                    'dynamodb:LeadingKeys': ['SCENARIO#demo-v1', 'IDEMP#*']
         - PolicyName: WriteHealthLogs
           PolicyDocument:
             Version: '2012-10-17'
