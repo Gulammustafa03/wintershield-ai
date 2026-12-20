@@ -103,6 +103,17 @@ async function checkSize(width, height) {
   await button('Close').click()
 
   const review = button('Review allocation')
+  const briefing = button('View allocation briefing')
+  await briefing.click()
+  await page.getByText('Rule-based explanation', { exact: true }).waitFor()
+  assert.deepEqual(await page.locator('.briefing-numbers dd').allTextContents(), [
+    '150',
+    '100',
+    '50',
+  ])
+  await inspect(width + ' rules briefing')
+  await page.keyboard.press('Escape')
+  await checkFocus(briefing)
   await link('View relief queue').focus()
   await page.keyboard.press('Tab')
   await checkFocus(review)

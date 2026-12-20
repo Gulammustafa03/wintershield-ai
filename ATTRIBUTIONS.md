@@ -10,7 +10,7 @@
 - The browser sign-in flow uses oidc-client-ts (Apache-2.0) and its
   jwt-decode dependency (MIT).
 - Runtime dependencies include React, React DOM and Zod (MIT) and the
-  AWS SDK for JavaScript v3 DynamoDB client and document library (Apache-2.0).
+  AWS SDK for JavaScript v3 DynamoDB, DynamoDB Document and Bedrock Runtime libraries (Apache-2.0).
   Integration checks use the separately downloaded DynamoDB Local emulator.
   Build and test tools include TypeScript (Apache-2.0), Vite, its React
   plugin, Vitest, ESLint, typescript-eslint, Prettier and esbuild (MIT).

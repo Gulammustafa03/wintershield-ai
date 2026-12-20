@@ -120,6 +120,25 @@ For a local browser exercise without an AWS account, use
 test identity provider and the real application handler. Test claims
 exist only in the browser harness.
 
+## Module 06 · Allocation briefings
+
+Choose **View allocation briefing** in the allocation panel. The first
+scenario has 150 blankets still needed, 100 proposed and 50 unmet. Expand
+**Sources and timestamps** for the synthetic evidence. This action does
+not reserve inventory. Reset a what-if preview to see the current plan.
+
+**Bedrock is inactive in the verified local setup.** The standalone demo
+uses the same deterministic explanation as the API fallback and labels it
+**Rule-based explanation**. Use `npm run dev` to try it without AWS.
+
+In the connected workspace, `POST /v1/briefings` requires a coordinator
+and reads current records. With an approved model configured, Bedrock can
+select and order verified explanations. Only a validated response gets
+the **Bedrock** label. A denied, slow or unusable reply falls back to the
+rules. If the data cannot be read, the dialog reports the error and the
+coordinator can close it and continue. See the [preflight and verification
+notes](docs/runbook.md).
+
 ## Builds and checks
 
 | Command                | Purpose                                                                                                                                           |

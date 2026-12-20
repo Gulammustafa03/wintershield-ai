@@ -362,6 +362,14 @@ export function Workspace({ page, session, base, onSnapshot, onDenied }: Props) 
         page={page}
         data={snapshot}
         workflow={{
+          briefing: async (signal, revision) => {
+            try {
+              return await api.briefing(signal, revision)
+            } catch (error) {
+              if (!signal.aborted) denied(error)
+              throw error
+            }
+          },
           confirm: (body) => submit({ kind: 'reserve', body }),
           controls:
             page === 'relief-queue' || snapshot.whatIf ? (

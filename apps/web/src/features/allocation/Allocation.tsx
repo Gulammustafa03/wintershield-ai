@@ -3,9 +3,14 @@ import { useState } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { Icon } from '../../components/Icon'
 import { percent, type Snapshot } from '../scenario/snapshot'
+import { BriefingButton, type LoadBriefing } from '../briefing/Briefing'
 
 type Props = { data: Snapshot; confirm?: ((input: Reservation) => void) | undefined }
-export function Allocation({ data, confirm }: Props) {
+export function Allocation({
+  data,
+  confirm,
+  briefing,
+}: Props & { briefing?: LoadBriefing | undefined }) {
   const [review, setReview] = useState(false)
   const { coverage, sites, proposed, outstanding, unmet } = data
   return (
@@ -80,6 +85,7 @@ export function Allocation({ data, confirm }: Props) {
           </p>
         )}
       </div>
+      {!data.whatIf && <BriefingButton data={data} load={briefing} />}
       {review && <Review data={data} confirm={confirm} onClose={() => setReview(false)} />}
     </section>
   )

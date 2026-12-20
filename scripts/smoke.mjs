@@ -29,6 +29,7 @@ for (const { method, path } of [
   routes.dashboard,
   routes.shelters,
   routes.preview,
+  routes.briefings,
   routes.reserve,
   routes.transition,
   routes.dispatches,

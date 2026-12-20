@@ -1,5 +1,6 @@
 import {
   activityResponse,
+  briefingResponseSchema,
   dashboardResponse,
   dispatchListResponse,
   dispatchResponse,
@@ -22,7 +23,12 @@ export class ApiFailure extends Error {
 }
 
 export function coordinatorApi(base: string, session: Session) {
-  async function request(path: string, signal: AbortSignal, body?: object, key?: string) {
+  async function request(
+    path: string,
+    signal: AbortSignal,
+    body?: object,
+    options?: { key?: string; revision?: string },
+  ) {
     if (Date.now() >= session.expires) throw new ApiFailure(401)
     const res = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
@@ -33,7 +39,8 @@ export function coordinatorApi(base: string, session: Session) {
       headers: {
         Authorization: 'Bearer ' + session.access,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...(key ? { 'Idempotency-Key': key } : {}),
+        ...(options?.key ? { 'Idempotency-Key': options.key } : {}),
+        ...(options?.revision ? { 'X-Plan-Revision': options.revision } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     })
@@ -43,6 +50,11 @@ export function coordinatorApi(base: string, session: Session) {
   const page = (path: string, cursor?: string) =>
     path + (cursor ? '?cursor=' + encodeURIComponent(cursor) : '')
   return {
+    async briefing(signal: AbortSignal, revision: string) {
+      return briefingResponseSchema.parse(
+        await request(routes.briefings.path, signal, { scenarioId }, { revision }),
+      ).data
+    },
     async snapshot(signal: AbortSignal, whatIf?: PreviewRequest['whatIf']) {
       const [dashboard, plan] = await Promise.all([
         request(routes.dashboard.path, signal),
@@ -65,7 +77,7 @@ export function coordinatorApi(base: string, session: Session) {
         action.kind === 'reserve'
           ? routes.reserve.path
           : routes.transition.path.replace('{id}', action.id)
-      return dispatchResponse.parse(await request(path, signal, action.body, key)).data
+      return dispatchResponse.parse(await request(path, signal, action.body, { key })).data
     },
   }
 }

@@ -3,6 +3,28 @@ Transform: AWS::Serverless-2016-10-31
 Description: WinterShield coordinator API and managed sign-in
 
 Parameters:
+  BedrockEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+  BedrockRegion:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[a-z]{2}(-[a-z]+)+-[0-9]+$'
+  BedrockModelId:
+    Type: String
+    Description: Exact Converse model or inference profile ID, without the ARN prefix
+    Default: ''
+    AllowedPattern: '^$|^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,199}$'
+  BedrockTargetType:
+    Type: String
+    Default: foundation-model
+    AllowedValues: [foundation-model, inference-profile, application-inference-profile]
+  BedrockProfileModels:
+    Type: String
+    Description: Comma-separated exact foundation model ARNs for a selected profile only
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:bedrock:[a-z0-9-]*::foundation-model/[A-Za-z0-9.:_-]+(,arn:aws:bedrock:[a-z0-9-]*::foundation-model/[A-Za-z0-9.:_-]+)*$'
   LoginDomainPrefix:
     Type: String
     Description: Unique Cognito prefix for this environment
@@ -27,6 +49,25 @@ Parameters:
     Description: One exact HTTPS origin or a local development origin without a trailing slash
     Default: 'http://127.0.0.1:5173'
     AllowedPattern: '^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?$|^http://(localhost|127\.0\.0\.1):[0-9]{1,5}$'
+
+Rules:
+  RequireBedrockTarget:
+    RuleCondition: !Equals [!Ref BedrockEnabled, 'true']
+    Assertions:
+      - Assert: !Not [!Equals [!Ref BedrockRegion, '']]
+        AssertDescription: An approved Bedrock region is required.
+      - Assert: !Not [!Equals [!Ref BedrockModelId, '']]
+        AssertDescription: An approved target ID is required.
+      - Assert: !Or
+          - !Equals [!Ref BedrockTargetType, foundation-model]
+          - !Not [!Equals [!Ref BedrockProfileModels, '']]
+        AssertDescription: Include the exact underlying model ARNs for a profile.
+
+Conditions:
+  EnableBedrock: !Equals [!Ref BedrockEnabled, 'true']
+  UseProfile: !And
+    - !Not [!Equals [!Ref BedrockTargetType, foundation-model]]
+    - !Not [!Equals [!Ref BedrockProfileModels, '']]
 
 Resources:
   WinterShieldData:
@@ -126,7 +167,7 @@ Resources:
         AllowOrigins:
           - !Ref WebOrigin
         AllowMethods: [GET, POST]
-        AllowHeaders: [Authorization, Content-Type, Idempotency-Key]
+        AllowHeaders: [Authorization, Content-Type, Idempotency-Key, X-Plan-Revision]
       Auth:
         DefaultAuthorizer: Coordinator
         Authorizers:
@@ -200,6 +241,33 @@ Resources:
                   - logs:PutLogEvents
                 Resource: !GetAtt ApiLogGroup.Arn
 
+  BriefingPolicy:
+    Type: AWS::IAM::Policy
+    Condition: EnableBedrock
+    Properties:
+      PolicyName: ExplainCurrentPlan
+      Roles: [!Ref ApiRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: bedrock:InvokeModel
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:bedrock:${BedrockRegion}:${AWS::AccountId}:project/default'
+              - !If
+                - UseProfile
+                - !Sub 'arn:${AWS::Partition}:bedrock:${BedrockRegion}:${AWS::AccountId}:${BedrockTargetType}/${BedrockModelId}'
+                - !Sub 'arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${BedrockModelId}'
+          - !If
+            - UseProfile
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Split [',', !Ref BedrockProfileModels]
+              Condition:
+                StringEquals:
+                  bedrock:InferenceProfileArn: !Sub 'arn:${AWS::Partition}:bedrock:${BedrockRegion}:${AWS::AccountId}:${BedrockTargetType}/${BedrockModelId}'
+            - !Ref AWS::NoValue
+
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -212,6 +280,9 @@ Resources:
         Variables:
           TABLE_NAME: !Ref WinterShieldData
           WEATHER_MAX_AGE_SECONDS: !Ref WeatherMaxAgeSeconds
+          BEDROCK_ENABLED: !Ref BedrockEnabled
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_REGION: !Ref BedrockRegion
       MemorySize: 128
       Timeout: 5
       LoggingConfig:
@@ -245,6 +316,13 @@ Resources:
           Properties:
             ApiId: !Ref HttpApi
             Path: /v1/plans/preview
+            Method: POST
+            PayloadFormatVersion: '2.0'
+        Briefings:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/briefings
             Method: POST
             PayloadFormatVersion: '2.0'
         Dispatches:

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: WinterShield AI
-  version: 0.5.0
+  version: 0.6.0
   description: Only health is public. The SAM HTTP API protects every scenario operation with a scoped Cognito JWT. Use the ApiUrl stack output when deployed.
 servers:
   - url: http://127.0.0.1:5173
@@ -245,6 +245,45 @@ paths:
                         items: { $ref: '#/components/schemas/Activity' }
                       nextCursor: { type: string, nullable: true }
         default: { $ref: '#/components/responses/Failure' }
+  /v1/briefings:
+    post:
+      operationId: explainAllocation
+      summary: Explain the current allocation without writing to the scenario
+      description: The server loads the current scenario and scores it again. The response uses rule-based text if Bedrock is disabled or cannot produce a grounded briefing.
+      parameters:
+        - name: X-Plan-Revision
+          in: header
+          required: false
+          description: Optional freshness check computed from scenario, stock, ranked shelter and weather versions and evidence status. This value never supplies plan facts.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scenarioId]
+              properties:
+                scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+      responses:
+        '200':
+          description: A validated briefing with the actual generation mode and UTC generation time.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, requestId]
+                properties:
+                  requestId: { $ref: '#/components/schemas/RequestId' }
+                  data: { $ref: '#/components/schemas/Briefing' }
+        '409':
+          description: The plan revision has changed. Refresh the workspace before requesting another briefing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   parameters:
     PageLimit:
@@ -285,6 +324,29 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
   schemas:
+    BriefingSentence:
+      type: string
+      minLength: 1
+      maxLength: 220
+      pattern: '^[^<>\r\n]+$'
+    Briefing:
+      type: object
+      additionalProperties: false
+      required: [mode, summary, reasons, warnings, generatedAt]
+      properties:
+        mode: { type: string, enum: [rules, bedrock] }
+        summary: { $ref: '#/components/schemas/BriefingSentence' }
+        reasons:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/BriefingSentence' }
+        warnings:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: { $ref: '#/components/schemas/BriefingSentence' }
+        generatedAt: { type: string, format: date-time }
     ScenarioId: { type: string, enum: [demo-v1] }
     Mode: { type: string, enum: [SCENARIO, LIVE] }
     ShelterId: { type: string, enum: [A, B, C] }

@@ -6,10 +6,23 @@
 | 02 · The Winter Dispatch Room       | `feat/02-dispatch-room-ui`  | Reviewed and merged locally into `main` on 19 December 2026 at `4707db2`. Preserved at `a927426`.                   |
 | 03 · Data and deterministic scoring | `feat/03-priority-engine`   | Reviewed and merged locally into `main` on 20 December 2026 at `2e8ba40`. Preserved at `5c772d2`.                   |
 | 04 · Atomic dispatch                | `feat/04-atomic-dispatch`   | Reviewed and merged locally on 20 December 2026 at `e924813`. Preserved at `c03e265`.                               |
-| 05 · Secure API/UI integration      | `feat/05-auth-and-workflow` | Locally tested on 20 December 2026. Awaiting review and merge into `main`.                                          |
-| 06 · AI briefings                   | `feat/06-bedrock-briefing`  | Not started. Requires Module 05 review, merge and authorization to proceed.                                         |
+| 05 · Secure API/UI integration      | `feat/05-auth-and-workflow` | Reviewed and merged locally on 20 December 2026 at `6d05211`. Preserved at `93419e1`.                               |
+| 06 · AI briefings                   | `feat/06-bedrock-briefing`  | Verified locally with rules and injected provider responses on 20 December 2026. Awaiting review and merge.         |
+| 07 · Deployment and operations      | `feat/07-aws-deployment`    | Not started. Requires Module 06 review, merge and authorization to proceed.                                         |
 
 ## Review record
+
+Module 06 adds a protected, read-only allocation briefing. The local
+browser checks exercise the **Rule-based explanation** fallback, source
+timestamps, stale refresh and retry. **Bedrock is inactive.** No authorized
+model or credential source was configured. The SDK success path and
+failure handling were tested with injected responses. No live inference
+or AWS deployment is claimed. See the [runbook](runbook.md).
+
+Module 05 passed the clean install, audit, format, lint, type checks, 179
+Vitest cases, 12 database scenarios, 47 OpenAPI response comparisons,
+both builds, SAM validation, packaging, smoke checks and 67 Chrome layout
+and accessibility checks before merge. The merged tree matched `93419e1`.
 
 Module 05 connects the Dispatch Room to the scoped coordinator API.
 It adds managed Cognito sign-in configuration, sign-out, session expiry,

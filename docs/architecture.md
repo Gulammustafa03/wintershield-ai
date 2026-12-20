@@ -1,5 +1,59 @@
 # Architecture decisions
 
+## Module 06 · Allocation briefings
+
+### Current plan and private inputs
+
+The [briefing route](../apps/api/src/routes/briefing.ts) accepts only
+`{"scenarioId":"demo-v1"}`. It receives the same verified coordinator
+boundary as the other scenario operations. It only needs the read
+interface. It validates the records again and calls the deterministic
+planner without overrides. No dispatch service is available to a model.
+
+The browser adds an optional `X-Plan-Revision` header. The shared helper
+encodes the scenario, stock and ordered open shelter versions, weather
+versions and evidence statuses. It detects changes including a forecast
+aging out. A mismatch returns 409 before model invocation. The server
+never uses the header as a source of quantities or evidence. The
+response describes a snapshot, with no guarantee against later changes.
+Reservations still enforce their own transactional checks.
+
+### Bounded explanation
+
+The [source builder](../apps/api/src/domain/briefing.ts) takes the computed
+preview and prepares aggregate counts, normalized leading score factors,
+and complete statements derived from those inputs. The payload excludes
+free-form provider strings, shelter names, localities, user information,
+request IDs, tokens, database keys and client instructions.
+
+The [adapter](../apps/api/src/services/bedrock.ts) sends a single
+[Converse request](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html)
+on explicit demand. It uses a 350-token output limit, one SDK attempt,
+no tools and a 2.2-second application deadline with cancellation. The
+application never asks the model to calculate priorities or quantities.
+
+The model's role is extractive editing. It picks a summary and orders
+two or three relevant reasons from the verified statements. It must
+include the priority explanation and both limitations. The response
+must contain one complete assistant text block and strict JSON.
+Exact statement matching prevents invented numbers, altered meanings,
+unsupported alerts and clinical advice. This limits phrasing diversity.
+Only accepted output sets `mode=bedrock`. The server supplies the timestamp.
+
+Disabled or invalid settings, rejected access, timeout, truncation,
+invalid JSON and failed grounding all select the deterministic text.
+Missing or invalid scenario records return 404 or 503. A UI request
+failure does not disable the allocation controls. Neither prompt nor
+response text is recorded in application logs.
+
+The conditional IAM policy permits only `bedrock:InvokeModel` on the
+configured inference target and the region's default project for this
+account. For profiles, the [underlying model permissions](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-prereq.html)
+require exact foundation model ARNs and the configured profile ARN as a
+condition. The default stack grants no model access. The role is shared
+by the existing Lambda. The inference request contains no tools or role
+credentials. Treat direct access to the Lambda code and role as privileged.
+
 ## Module 05 · Secure API and browser integration
 
 ### Identity and authority
@@ -9,7 +63,8 @@ creation and a coordinator group. A public browser client uses only the
 authorization code flow. It has no secret. The Cognito domain and
 [managed login style](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-managedloginbranding.html)
 are stack resources. Configuration uses one origin, one callback and one
-sign-out address. CORS allows GET and POST and the three required headers.
+sign-out address. CORS allows GET and POST with the authorization, JSON,
+idempotency and plan revision headers.
 
 [API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 is the verification boundary. Its default JWT authorizer binds the user pool
