@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
-import { argv } from 'node:process'
+import { argv, env } from 'node:process'
 import { URL, pathToFileURL } from 'node:url'
 import { healthResponseSchema } from '@wintershield/contracts'
 
@@ -21,3 +21,9 @@ const response = await handler(
 assert.equal(response.statusCode, 200)
 const body = healthResponseSchema.parse(JSON.parse(response.body))
 assert.equal(body.requestId, 'local-artifact-check')
+// The production handler must reject an unverified request without trying AWS.
+const privateCheck = await handler(
+  { rawPath: '/v1/dashboard', requestContext: { http: { method: 'GET' } } },
+  { awsRequestId: 'local-private-check' },
+)
+assert.equal(privateCheck.statusCode, env.TABLE_NAME ? 401 : 404)

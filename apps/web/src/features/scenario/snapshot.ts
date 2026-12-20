@@ -1,4 +1,5 @@
-import type { DemoScenario } from '@wintershield/contracts'
+import { demoScenarioSchema, type DemoScenario } from '@wintershield/contracts'
+import { preview, totals, shelterId, weights } from '@wintershield/api/planning'
 
 type Site = DemoScenario['shelters'][number]
 type Evidence = DemoScenario['weather'][number]
@@ -12,64 +13,42 @@ export type Shelter = Site & {
   reason: string
 }
 
-// Fixed presentation examples from §5 of the blueprint. Never rank or allocate new inputs here.
-const examples: Record<string, Pick<Shelter, 'score' | 'proposed' | 'priority' | 'reason'>> = {
-  'SHELTER#A': {
-    score: 69,
-    proposed: 60,
-    priority: 'High',
-    reason:
-      'The lowest overnight temperature and largest request put Yamuna first. The preview covers its full request.',
-  },
-  'SHELTER#B': {
-    score: 53,
-    proposed: 40,
-    priority: 'Medium',
-    reason:
-      'North has the second-largest gap and a warmer forecast than Yamuna. The preview leaves part of its request open.',
-  },
-  'SHELTER#C': {
-    score: 40,
-    proposed: 0,
-    priority: 'Standard',
-    reason:
-      'West has the smallest request and the mildest forecast. The first two proposals use all available stock.',
-  },
-}
-
-export function snapshot(seed: DemoScenario) {
-  const sites: Shelter[] = seed.shelters
-    .map((site) => {
-      const weather = seed.weather.find((w) => w.SK === site.SK.replace('SHELTER#', 'WEATHER#'))
-      const example = examples[site.SK]
-      const gap = site.requested - site.reserved - site.delivered
-      if (!weather || !example || example.proposed > gap)
-        throw new Error('Incompatible scenario example')
-      return { ...site, ...example, gap, weather }
-    })
-    .sort((a, b) => b.score - a.score)
-  const sum = (key: 'reserved' | 'requested' | 'delivered' | 'proposed' | 'gap') =>
-    sites.reduce((total, site) => total + site[key], 0)
-  const proposed = sum('proposed')
-  const requested = sum('requested')
-  const available = seed.stock.available
-  if (proposed > available) throw new Error('Preview exceeds stock')
-  const lows = sites.map((s) => s.weather.minC)
+// Only used by the explicit synthetic console. Private API reads remain server-side.
+export function snapshot(input: unknown) {
+  const seed = demoScenarioSchema.parse(input)
+  const plan = preview(seed, Date.parse(seed.meta.updatedAt))
+  const sites: Shelter[] = plan.ranked.map((row) => {
+    const site = seed.shelters.find((s) => shelterId(s) === row.shelterId)
+    const weather = seed.weather.find((w) => w.SK === 'WEATHER#' + row.shelterId)
+    if (!site || !weather) throw new Error('Incomplete scenario')
+    return {
+      ...site,
+      weather,
+      score: row.score,
+      gap: row.gap,
+      proposed: row.qty,
+      priority: row.score >= 60 ? 'High' : row.score >= 45 ? 'Medium' : 'Standard',
+      reason:
+        `The score weights the ${weather.minC}°C low at ${weights.cold * 100}%, the gap of ${row.gap} blankets at ${weights.need * 100}% and the site indicator at ${weights.vulnerability * 100}%. ` +
+        (row.unmet
+          ? `This proposal leaves ${row.unmet} blankets unmet.`
+          : 'This proposal covers the full request.'),
+    }
+  })
+  const lows = seed.weather.map((w) => w.minC)
   return {
+    ...totals(seed),
     sites,
-    proposed,
-    requested,
-    available,
-    reserved: sum('reserved'),
-    delivered: sum('delivered'),
-    unmet: sum('gap') - proposed,
-    coverage: requested ? proposed / requested : 0,
-    remaining: available - proposed,
+    proposed: plan.proposed,
+    unmet: plan.unmetAfter,
+    coverage: plan.potentialCoverage,
+    remaining: plan.remaining,
     updatedAt: seed.meta.updatedAt,
     low: Math.min(...lows),
     high: Math.max(...lows),
   }
 }
+
 export type Snapshot = ReturnType<typeof snapshot>
 
 export function displayDate(instant: string, style: 'day' | 'clock' | 'stamp' = 'clock') {

@@ -41,6 +41,35 @@ WinterShield provides no official warnings or medical advice.
    **Check again** for a fresh request to [GET /health](http://127.0.0.1:5173/health).
    This checks the running API independently of the simulated workspace.
 
+## Module 03 · Data and deterministic scoring
+
+The [priority engine](apps/api/src/domain/planning.ts) computes the queue
+and proposals from the validated records. It weights cold, open demand and
+the site indicator at 45%, 40% and 15%. It is an illustrative logistics
+policy. It makes no health or safety predictions. Missing or stale weather
+triggers human review and removes the cold term from the calculation.
+
+The Lambda implements three private operations for an authorized coordinator.
+Only health is mounted on the public gateway. The dispatch room continues
+to run locally against the synthetic fixture, using the same pure calculation.
+
+| Operation                  | Result                                                                    |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `GET /v1/dashboard`        | Inventory, totals, per-site evidence and version snapshots                |
+| `GET /v1/shelters?limit=2` | Bounded shelter list with a continuation cursor                           |
+| `POST /v1/plans/preview`   | Ranked proposals, remaining gaps and before/after demand, without a write |
+
+The optional `whatIf` object overrides stock or selected overnight lows
+only for a preview. A simulation is never reservable. For example, this
+body models a 25-blanket supply and a colder forecast for site C.
+
+```json
+{ "scenarioId": "demo-v1", "whatIf": { "available": 25, "minCByShelter": { "C": -5 } } }
+```
+
+See [database setup and tests](docs/runbook.md) for DynamoDB Local and
+the separate, insert-only seed command.
+
 ## Builds and checks
 
 | Command                | Purpose                                                                                                                                               |
@@ -60,6 +89,8 @@ npm run build
 npm run build:demo
 npm run smoke
 npm run test:browser
+# With Java and DynamoDB Local configured
+npm run test:dynamodb
 ```
 
 Optional public configuration belongs in `apps/web/.env.local`. See
@@ -75,8 +106,9 @@ The [architecture notes](docs/architecture.md) and
 
 ## Limits and credits
 
-Scores and proposals come from the blueprint examples. There is no
-authoritative scoring service, private data API, authentication, database,
-dispatch mutation, AI inference or live AWS deployment in this module.
+Verified locally with the AWS SDK and DynamoDB Local. The SAM template
+defines the on-demand table and a read-only Lambda role. Cognito and
+public gateway integration of private operations, dispatch writes, AI
+inference and live AWS deployment remain out of scope for this module.
 ChatGPT assisted with the blueprint and OpenAI Codex assisted with
 implementation and verification. See [attributions](ATTRIBUTIONS.md).

@@ -1,11 +1,13 @@
 openapi: 3.0.3
 info:
   title: WinterShield AI
-  version: 0.1.0
-  description: Public foundation endpoint. Private scenario routes are not enabled.
+  version: 0.3.0
+  description: Only health is mounted publicly. Private operations require a verified coordinator context and remain unmounted until the authentication module.
 servers:
   - url: http://127.0.0.1:5173
-    description: Local Vite development server
+    description: Local Vite development server (health only)
+security:
+  - coordinatorJWT: []
 paths:
   /health:
     get:
@@ -24,8 +26,279 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+  /v1/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Read the bounded scenario, inventory and evidence
+      responses:
+        '200':
+          description: Consistently read records with computed totals and source versions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  requestId: { $ref: '#/components/schemas/RequestId' }
+                  data:
+                    type: object
+                    required:
+                      [scenarioId, label, mode, scenarioVersion, updatedAt, stock, totals, shelters]
+                    properties:
+                      scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+                      label: { type: string }
+                      mode: { $ref: '#/components/schemas/Mode' }
+                      scenarioVersion: { $ref: '#/components/schemas/Version' }
+                      updatedAt: { type: string, format: date-time }
+                      stock:
+                        type: object
+                        required: [available, initialStock, version, updatedAt]
+                        properties:
+                          available: { $ref: '#/components/schemas/Count' }
+                          initialStock: { $ref: '#/components/schemas/Count' }
+                          version: { $ref: '#/components/schemas/Version' }
+                          updatedAt: { type: string, format: date-time }
+                      totals:
+                        type: object
+                        required: [requested, reserved, delivered, available, outstanding]
+                        additionalProperties: { $ref: '#/components/schemas/Count' }
+                      shelters:
+                        type: array
+                        maxItems: 3
+                        items:
+                          allOf:
+                            - $ref: '#/components/schemas/Shelter'
+                            - $ref: '#/components/schemas/Assessment'
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/shelters:
+    get:
+      operationId: listShelters
+      summary: List shelters by ascending ID
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 3, default: 3 }
+        - name: cursor
+          in: query
+          description: Return items strictly after this shelter ID.
+          schema: { $ref: '#/components/schemas/ShelterId' }
+      responses:
+        '200':
+          description: A null nextCursor marks the end.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  requestId: { $ref: '#/components/schemas/RequestId' }
+                  data:
+                    type: object
+                    required: [scenarioId, mode, items, nextCursor]
+                    properties:
+                      scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+                      mode: { $ref: '#/components/schemas/Mode' }
+                      items:
+                        type: array
+                        maxItems: 3
+                        items: { $ref: '#/components/schemas/Shelter' }
+                      nextCursor: { type: string, nullable: true, enum: [A, B, C, null] }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/plans/preview:
+    post:
+      operationId: previewPlan
+      summary: Rank open gaps and preview a non-mutating allocation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scenarioId]
+              properties:
+                scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+                whatIf:
+                  type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                    available: { type: integer, minimum: 0, maximum: 1000000000 }
+                    minCByShelter:
+                      type: object
+                      additionalProperties: false
+                      minProperties: 1
+                      properties:
+                        A: { $ref: '#/components/schemas/Temperature' }
+                        B: { $ref: '#/components/schemas/Temperature' }
+                        C: { $ref: '#/components/schemas/Temperature' }
+            example:
+              scenarioId: demo-v1
+              whatIf: { available: 25, minCByShelter: { C: -5 } }
+      responses:
+        '200':
+          description: Preview only. No inventory, reservation or history is written.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  requestId: { $ref: '#/components/schemas/RequestId' }
+                  data: { $ref: '#/components/schemas/Plan' }
+        default: { $ref: '#/components/responses/Failure' }
 components:
+  securitySchemes:
+    coordinatorJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Requires an access token verified by API Gateway and coordinator group membership.
+  responses:
+    Failure:
+      description: Invalid request (400), unauthenticated (401), forbidden (403), missing scenario (404) or temporarily unavailable (503).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
   schemas:
+    ScenarioId: { type: string, enum: [demo-v1] }
+    Mode: { type: string, enum: [SCENARIO, LIVE] }
+    ShelterId: { type: string, enum: [A, B, C] }
+    Count: { type: integer, minimum: 0 }
+    Temperature: { type: number, minimum: -100, maximum: 70 }
+    Version: { type: integer, minimum: 1 }
+    Fraction: { type: number, minimum: 0, maximum: 1 }
+    Shelter:
+      type: object
+      required:
+        [
+          shelterId,
+          displayName,
+          localityLabel,
+          capacity,
+          vulnerability,
+          requested,
+          reserved,
+          delivered,
+          version,
+          updatedAt,
+        ]
+      properties:
+        shelterId: { $ref: '#/components/schemas/ShelterId' }
+        displayName: { type: string }
+        localityLabel: { type: string }
+        capacity: { $ref: '#/components/schemas/Count' }
+        vulnerability: { $ref: '#/components/schemas/Fraction' }
+        requested: { $ref: '#/components/schemas/Count' }
+        reserved: { $ref: '#/components/schemas/Count' }
+        delivered: { $ref: '#/components/schemas/Count' }
+        version: { $ref: '#/components/schemas/Version' }
+        updatedAt: { type: string, format: date-time }
+    Assessment:
+      type: object
+      required:
+        [
+          shelterId,
+          displayName,
+          localityLabel,
+          gap,
+          weather,
+          score,
+          reviewRequired,
+          reviewReason,
+          components,
+          versions,
+        ]
+      properties:
+        shelterId: { $ref: '#/components/schemas/ShelterId' }
+        displayName: { type: string }
+        localityLabel: { type: string }
+        gap: { $ref: '#/components/schemas/Count' }
+        weather:
+          type: object
+          required: [status, source, minC, observedAt, forecastFor, fetchedAt]
+          properties:
+            status: { type: string, enum: [SCENARIO, LIVE, STALE, MISSING, WHAT_IF] }
+            source: { type: string, nullable: true }
+            minC: { type: number, nullable: true }
+            observedAt: { type: string, format: date-time, nullable: true }
+            forecastFor: { type: string, format: date-time, nullable: true }
+            fetchedAt: { type: string, format: date-time, nullable: true }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        reviewRequired: { type: boolean }
+        reviewReason: { type: string, nullable: true }
+        components:
+          type: object
+          required: [coldSignal, needSignal, vulnerability, weightTotal]
+          properties:
+            coldSignal: { type: number, nullable: true, minimum: 0, maximum: 1 }
+            needSignal: { $ref: '#/components/schemas/Fraction' }
+            vulnerability: { $ref: '#/components/schemas/Fraction' }
+            weightTotal: { type: number, enum: [0.55, 1] }
+        versions:
+          type: object
+          required: [scenarioVersion, stockVersion, shelterVersion, weatherVersion]
+          properties:
+            scenarioVersion: { $ref: '#/components/schemas/Version' }
+            stockVersion: { $ref: '#/components/schemas/Version' }
+            shelterVersion: { $ref: '#/components/schemas/Version' }
+            weatherVersion: { type: integer, nullable: true, minimum: 1 }
+    Plan:
+      type: object
+      required:
+        [
+          scenarioId,
+          mode,
+          whatIf,
+          reservable,
+          reviewRequired,
+          available,
+          remaining,
+          proposed,
+          unmetBefore,
+          unmetAfter,
+          potentialCoverage,
+          scenarioVersion,
+          stockVersion,
+          ranked,
+          allocations,
+        ]
+      properties:
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        mode: { $ref: '#/components/schemas/Mode' }
+        whatIf: { type: boolean }
+        reservable:
+          type: boolean
+          description: Eligibility only. Always false for hypothetical, empty or review-required plans.
+        reviewRequired: { type: boolean }
+        available: { $ref: '#/components/schemas/Count' }
+        remaining: { $ref: '#/components/schemas/Count' }
+        proposed: { $ref: '#/components/schemas/Count' }
+        unmetBefore: { $ref: '#/components/schemas/Count' }
+        unmetAfter: { $ref: '#/components/schemas/Count' }
+        potentialCoverage: { $ref: '#/components/schemas/Fraction' }
+        scenarioVersion: { $ref: '#/components/schemas/Version' }
+        stockVersion: { $ref: '#/components/schemas/Version' }
+        ranked:
+          type: array
+          maxItems: 3
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Assessment'
+              - type: object
+                required: [qty, unmet]
+                properties:
+                  qty: { $ref: '#/components/schemas/Count' }
+                  unmet: { $ref: '#/components/schemas/Count' }
+        allocations:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [shelterId, qty]
+            properties:
+              shelterId: { $ref: '#/components/schemas/ShelterId' }
+              qty: { type: integer, minimum: 1 }
     RequestId:
       type: string
       minLength: 1

@@ -19,6 +19,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:dynamodb": "node --test apps/api/tests/dynamo.integration.ts",
+    "seed": "node apps/api/scripts/seed.ts",
     "test:browser": "node scripts/browser.mjs",
     "build:demo": "npm run typecheck && npm run build:demo --workspace apps/web",
     "preview:demo": "npm run preview:demo --workspace apps/web",

@@ -3,10 +3,24 @@
 | Module                              | Branch                     | Review gate                                                                                                         |
 | ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | 01 · Project foundation             | `feat/01-foundation`       | Reviewed and merged locally into `main` on 19 December 2026 at `5455946`. The original branch remains at `cbaff77`. |
-| 02 · The Winter Dispatch Room       | `feat/02-dispatch-room-ui` | Locally verified. Awaiting review and merge into `main`.                                                            |
-| 03 · Data and deterministic scoring | `feat/03-priority-engine`  | Not started. Requires Module 02 review, merge and a separate instruction.                                           |
+| 02 · The Winter Dispatch Room       | `feat/02-dispatch-room-ui` | Reviewed and merged locally into `main` on 19 December 2026 at `4707db2`. Preserved at `a927426`.                   |
+| 03 · Data and deterministic scoring | `feat/03-priority-engine`  | Locally verified on 20 December 2026. Awaiting review and merge into `main`.                                        |
+| 04 · Atomic dispatch                | `feat/04-atomic-dispatch`  | Not started. Requires Module 03 review, merge and a separate instruction.                                           |
 
 ## Review record
+
+Before the Module 02 merge, a clean clone passed `npm ci`, formatting,
+lint, strict types, all 54 tests, both web builds, Lambda and SAM checks
+and 43 browser layout and accessibility checks. The audit found no
+vulnerabilities. The merge tree exactly matched the reviewed branch.
+
+Module 03 adds a shared deterministic calculation, typed fixture and
+DynamoDB readers, the on-demand table definition and protected seed CLI.
+The Lambda implements dashboard, paginated shelter reads and non-mutating
+previews at its verified-claims boundary. The public gateway still mounts
+only health. The synthetic demonstration now calculates the 69/53/40 scores
+and 60/40/0 quantities. Preview coverage is 66.7%, with 50 blankets unmet.
+The [test record](runbook.md) distinguishes local evidence from deployment.
 
 The foundation passed clean installation, format, lint, type checks, all
 34 tests, audit, both artifact checks, SAM validation and packaging, and

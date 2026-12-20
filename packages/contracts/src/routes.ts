@@ -1,4 +1,4 @@
-// The versioned routes are reserved contracts. Only health is mounted in Module 01.
+// Health is public. The remaining paths require verified coordinator access.
 export const routes = {
   health: { method: 'GET', path: '/health' },
   dashboard: { method: 'GET', path: '/v1/dashboard' },

@@ -1,5 +1,71 @@
 # Verification runbook
 
+## Module 03 · Read operations and previews
+
+From the repository root use Node 22.18+ in the 22.x series and npm 10+.
+Run the foundation commands and both Module 02 builds before the browser
+suite. The commands below exercise real SDK calls against DynamoDB Local.
+
+1. Install Java 17 or newer. Set `JAVA_HOME` if the default launcher differs.
+2. Download [DynamoDB Local from AWS](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.DownloadingAndRunning.html)
+   and check the published SHA-256. Extract it under `.local/dynamodb-local`
+   or point `DYNAMODB_LOCAL_HOME` to the directory containing
+   `DynamoDBLocal.jar` and `DynamoDBLocal_lib`.
+3. Run `npm run test:dynamodb`. This starts a disposable in-memory JVM on a
+   free port, disables telemetry and uses generated local-only client values.
+   It creates unique test tables, calls the seed CLI, checks reads and compares
+   the partition before and after previews. It stops the JVM on completion.
+   No AWS profile or Docker daemon is needed.
+
+### Seed a separate empty demonstration table
+
+Only use `npm run seed` with a table you intend to initialize. Set
+`TABLE_NAME` to its physical name. The CLI accepts either of the following
+targets and never creates or deletes tables.
+
+- For a running DynamoDB Local instance, start it with `-sharedDb` and set
+  `DYNAMODB_LOCAL_ENDPOINT` to a numeric loopback origin such as
+  `http://127.0.0.1:8000`. A table with string keys PK and SK must exist.
+- For a separately approved cloud stack, unset the local endpoint and set
+  `AWS_REGION`. Use the stack's `TableName` output and a short-lived
+  operator role scoped to Query and conditional PutItem on that table and
+  partition. Do not supply keys in the repository, frontend or CLI arguments.
+  The application Lambda has only GetItem and Query for this partition.
+
+The CLI validates the complete synthetic fixture and refuses an occupied
+partition, even if some records are missing. A successful initial run
+reports eight items. A second run exits nonzero. Do not use it to reset
+or repair a scenario. Do not deploy or seed a cloud table as part of tests.
+
+### Local verification · 20 December 2026
+
+- A separate copy of the staged WinterShield files passed clean offline
+  installation, format check, lint, strict type checking, all 97 Vitest
+  cases in seven files, the production and demo builds, SAM validation,
+  packaging and both artifact checks. The npm audit reported no known
+  vulnerabilities. The 43 Chrome layout and axe checks passed with no
+  console errors, uncaught page errors, horizontal overflow or write requests.
+- The transformed SAM template was checked locally for the key schema,
+  on-demand billing, TTL, scoped read policy and health-only gateway.
+  The packaged Lambda returned 200 for health and rejected a dashboard
+  read without a verified identity (401 with the table configured).
+- The fixture produced scores 69, 53 and 40, with 60, 40 and 0 proposed.
+  The engine returned 50 unmet of 150 requested, zero remaining stock
+  and a potential coverage fraction of 100/150. Neither preview nor review
+  changed stock. The UI uses the same pure engine for the explicit demo.
+- The Vitest suite covers ordering, clamping, covered needs, zero and
+  surplus supply, evidence freshness, missing weather, strict validation,
+  authorization, bounded pagination and the earlier modules.
+- Five DynamoDB Local scenarios passed with Java 25. These cover the
+  actual seed CLI and repeat refusal, cursor and prefix isolation,
+  unchanged data after both preview modes, missing weather and occupied
+  partial partitions, and competing seed initializers. Java printed a
+  native-access warning for the emulator's SQLite library.
+- Six actual handler responses were checked against OpenAPI components,
+  including an invalid preview. No hosted gateway, real JWT provider,
+  cloud permission enforcement or live weather service was tested.
+  The UI's synthetic dataset is independent of any DynamoDB table.
+
 ## Module 02 · Browser and build checks
 
 Follow the clean build sequence below first, including the standard
