@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: WinterShield AI
-  version: 0.4.0
-  description: Only health is mounted publicly. Private operations require a verified coordinator context and remain unmounted until the authentication module.
+  version: 0.5.0
+  description: Only health is public. The SAM HTTP API protects every scenario operation with a scoped Cognito JWT. Use the ApiUrl stack output when deployed.
 servers:
   - url: http://127.0.0.1:5173
     description: Local Vite development server (health only)
@@ -262,7 +262,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Requires an access token verified by API Gateway and coordinator group membership.
+      description: Cognito access token from a public authorization code client with PKCE. Requires the wintershield/dispatch scope and coordinator group membership.
   responses:
     DispatchResult:
       description: The committed dispatch snapshot. Equivalent retries replay the original snapshot and status with a new request ID.

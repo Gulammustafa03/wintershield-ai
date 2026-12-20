@@ -17,7 +17,7 @@ function event(rawPath: string, body?: object): Request {
       authorizer: {
         jwt: {
           claims: { sub: 'test', 'cognito:groups': ['coordinator'], token_use: 'access' },
-          scopes: [],
+          scopes: ['wintershield/dispatch'],
         },
       },
     },
@@ -34,6 +34,15 @@ afterEach(() => {
 })
 
 describe('private read routes', () => {
+  it.each([[], ['openid'], ['wintershield/dispatch-extra']])(
+    'denies insufficient access scopes',
+    async (...scopes) => {
+      const request = event(dashboard)
+      request.requestContext.authorizer!.jwt.scopes = scopes
+      expect((await handler(request, context)).statusCode).toBe(403)
+      expect(factory).not.toHaveBeenCalled()
+    },
+  )
   it.each([dashboard, shelters, plan])(
     'checks the verified context before any read on %s',
     async (path) => {

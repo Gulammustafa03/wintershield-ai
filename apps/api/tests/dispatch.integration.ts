@@ -72,7 +72,7 @@ export async function checkDispatches(
           authorizer: {
             jwt: {
               claims: { sub: actor, token_use: 'access', 'cognito:groups': ['coordinator'] },
-              scopes: [],
+              scopes: ['wintershield/dispatch'],
             },
           },
         },

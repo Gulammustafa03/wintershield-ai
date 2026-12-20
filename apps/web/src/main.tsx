@@ -5,5 +5,6 @@ import './styles/shell.css'
 import './styles/operations.css'
 import './styles/responsive.css'
 import './styles/health.css'
+import './styles/workflow.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

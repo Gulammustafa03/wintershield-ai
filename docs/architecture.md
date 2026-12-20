@@ -1,5 +1,56 @@
 # Architecture decisions
 
+## Module 05 · Secure API and browser integration
+
+### Identity and authority
+
+The SAM template defines an Essentials user pool with administrator-only
+creation and a coordinator group. A public browser client uses only the
+authorization code flow. It has no secret. The Cognito domain and
+[managed login style](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-managedloginbranding.html)
+are stack resources. Configuration uses one origin, one callback and one
+sign-out address. CORS allows GET and POST and the three required headers.
+
+[API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
+is the verification boundary. Its default JWT authorizer binds the user pool
+issuer and client audience and requires the custom `wintershield/dispatch`
+scope. Only health opts out. Lambda independently requires an access token,
+a valid subject, the same scope and the coordinator group from the gateway
+context. It ignores client identity headers. Keep direct Lambda invocation
+restricted to trusted principals. No test identity or development sign-in
+route is included in the deployment.
+
+The [login client](../apps/web/src/auth/session.ts) uses oidc-client-ts
+for the [Cognito code flow with PKCE](https://docs.aws.amazon.com/cognito/latest/developerguide/authorization-endpoint.html).
+Redirect state and the verifier use tab storage. The callback query is
+removed from browser history before exchange. The user and tokens stay
+in memory. The app sends the access token only to the configured HTTPS
+API with redirects disabled. There is no background renewal. The client
+clears private data on expiry, 401 or 403. Explicit sign-out attempts
+refresh-token revocation, clears the local session, then opens the
+[Cognito logout endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html).
+Revocation may fail offline. Access tokens are configured for 15 minutes.
+
+### Decisions, retries and evidence
+
+The [workspace](../apps/web/src/features/workflow/Workspace.tsx) validates
+API envelopes using shared Zod schemas. Dashboard and preview are separate
+requests. The adapter checks matching scenario, stock, shelter and weather
+versions before enabling confirmation. Server calculations remain
+authoritative. The standalone demo uses the existing pure calculation and
+has no coordinator client. What-if projections cannot issue reservations.
+Missing or stale weather calls for review. Coverage uses outstanding demand.
+
+Each confirmed action generates one UUID. Before sending, the browser saves
+only the validated action and UUID under the API and subject in session
+storage. An ambiguous outcome offers an explicit same-key retry, including
+after reauthentication in that tab. Closing the tab or dismissing the retry
+can lose that key. Check history before making another decision. Success
+reloads all four views. A conflict clears the rejected command and requires
+fresh review. The register filters only loaded records and offers cursor
+pagination. Activity shows events from the API. The standalone demo
+timeline remains a description of the fixture.
+
 ## Module 04 · Atomic dispatch
 
 ### Consistency and inventory
@@ -8,7 +59,7 @@ The [dispatch service](../apps/api/src/services/dispatch.ts) accepts
 strictly parsed commands. The gateway subject identifies the coordinator.
 The dispatch retains its creator while each audit record identifies the
 operator who performed that particular action. The Vite adapter has no
-dispatch store. Private gateway routes remain unmounted.
+dispatch store. Module 05 adds the gateway authorization boundary.
 
 The [DynamoDB adapter](../apps/api/src/db/dispatch.ts) reads META, stock,
 the selected shelter and its weather in one transactional read. The
@@ -75,7 +126,7 @@ The Lambda recognizes the three [planning operations](openapi.yaml) when
 `TABLE_NAME` is configured. Each requires API Gateway authorizer claims
 for an access token with a subject and the coordinator group. A header or
 body cannot supply those claims. This is a boundary check for an upstream
-verifier. The current SAM gateway exposes only health. The Vite adapter
+verifier. The Module 03 gateway exposed only health. The Vite adapter
 never attaches a private repository, even with the local scenario flag.
 The tests supply trusted context at the invocation boundary. No Cognito
 pool, token verifier, client login, deployment or auth bypass was added.

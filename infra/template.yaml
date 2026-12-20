@@ -1,8 +1,22 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: WinterShield health endpoint and private scenario data
+Description: WinterShield coordinator API and managed sign-in
 
 Parameters:
+  LoginDomainPrefix:
+    Type: String
+    Description: Unique Cognito prefix for this environment
+    MinLength: 3
+    MaxLength: 63
+    AllowedPattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+  CallbackUrl:
+    Type: String
+    Default: 'http://127.0.0.1:5173/'
+    AllowedPattern: '^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/$|^http://(localhost|127\.0\.0\.1):[0-9]{1,5}/$'
+  LogoutUrl:
+    Type: String
+    Default: 'http://127.0.0.1:5173/'
+    AllowedPattern: '^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/$|^http://(localhost|127\.0\.0\.1):[0-9]{1,5}/$'
   WeatherMaxAgeSeconds:
     Type: Number
     Default: 21600
@@ -33,6 +47,77 @@ Resources:
         AttributeName: expiresAt
         Enabled: true
 
+  Pool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolTier: ESSENTIALS
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameConfiguration:
+        CaseSensitive: false
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 14
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 3
+
+  Coordinators:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref Pool
+      GroupName: coordinator
+
+  ApiScopes:
+    Type: AWS::Cognito::UserPoolResourceServer
+    Properties:
+      UserPoolId: !Ref Pool
+      Identifier: wintershield
+      Name: WinterShield API
+      Scopes:
+        - ScopeName: dispatch
+          ScopeDescription: Access the coordinator dispatch room
+
+  LoginDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref Pool
+      Domain: !Ref LoginDomainPrefix
+      ManagedLoginVersion: 2
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: ApiScopes
+    Properties:
+      UserPoolId: !Ref Pool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      SupportedIdentityProviders: [COGNITO]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, wintershield/dispatch]
+      CallbackURLs: [!Ref CallbackUrl]
+      LogoutURLs: [!Ref LogoutUrl]
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  LoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    DependsOn: LoginDomain
+    Properties:
+      UserPoolId: !Ref Pool
+      ClientId: !Ref WebClient
+      UseCognitoProvidedValues: true
+
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -40,7 +125,17 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - !Ref WebOrigin
-        AllowMethods: [GET]
+        AllowMethods: [GET, POST]
+        AllowHeaders: [Authorization, Content-Type, Idempotency-Key]
+      Auth:
+        DefaultAuthorizer: Coordinator
+        Authorizers:
+          Coordinator:
+            IdentitySource: '$request.header.Authorization'
+            AuthorizationScopes: [wintershield/dispatch]
+            JwtConfiguration:
+              issuer: !GetAtt Pool.ProviderURL
+              audience: [!Ref WebClient]
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -129,8 +224,71 @@ Resources:
             Path: /health
             Method: GET
             PayloadFormatVersion: '2.0'
+            Auth:
+              Authorizer: NONE
+        Dashboard:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/dashboard
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        Shelters:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/shelters
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        Preview:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/plans/preview
+            Method: POST
+            PayloadFormatVersion: '2.0'
+        Dispatches:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/dispatches
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        Activity:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/activity
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        Reserve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/dispatches
+            Method: POST
+            PayloadFormatVersion: '2.0'
+        Transition:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /v1/dispatches/{id}/transition
+            Method: POST
+            PayloadFormatVersion: '2.0'
 
 Outputs:
+  PoolId:
+    Value: !Ref Pool
+  CognitoIssuer:
+    Value: !GetAtt Pool.ProviderURL
+  CognitoClientId:
+    Value: !Ref WebClient
+  CognitoDomain:
+    Value: !Sub 'https://${LoginDomainPrefix}.auth.${AWS::Region}.amazoncognito.com'
+  RedirectUri:
+    Value: !Ref CallbackUrl
+  LogoutUri:
+    Value: !Ref LogoutUrl
   TableName:
     Description: Physical table name for the separate seed command
     Value: !Ref WinterShieldData

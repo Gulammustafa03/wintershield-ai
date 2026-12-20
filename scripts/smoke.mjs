@@ -7,7 +7,8 @@ import { URL, pathToFileURL } from 'node:url'
 import { healthResponseSchema } from '@wintershield/contracts'
 
 const bundle = pathToFileURL(argv[2] ?? 'apps/api/dist/handler.mjs')
-const devOnly = /Yamuna Community Hall|SCENARIO#demo-v1|x-wintershield-scenario|VITE_SCENARIO_MODE/
+const devOnly =
+  /Yamuna Community Hall|SCENARIO#demo-v1|x-wintershield-scenario|VITE_SCENARIO_MODE|local-test-coordinator|Complete test sign-in|console\.example\.test/
 assert.doesNotMatch(await readFile(bundle, 'utf8'), devOnly)
 const client = new URL('../apps/web/dist/assets/', import.meta.url)
 const scripts = (await readdir(client)).filter((file) => file.endsWith('.js'))

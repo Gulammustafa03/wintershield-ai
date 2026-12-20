@@ -22,6 +22,7 @@
     "test:dynamodb": "node --test apps/api/tests/dynamo.integration.ts",
     "seed": "node apps/api/scripts/seed.ts",
     "test:browser": "node scripts/browser.mjs",
+    "test:workflow": "node --test apps/api/tests/workflow.browser.ts",
     "build:demo": "npm run typecheck && npm run build:demo --workspace apps/web",
     "preview:demo": "npm run preview:demo --workspace apps/web",
     "build": "npm run typecheck && npm run build --workspace apps/api && npm run build --workspace apps/web",

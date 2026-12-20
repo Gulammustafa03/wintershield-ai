@@ -43,7 +43,7 @@ const event = (body: unknown = input, rawPath = path): Request => ({
     authorizer: {
       jwt: {
         claims: { sub: 'coordinator-a', token_use: 'access', 'cognito:groups': ['coordinator'] },
-        scopes: [],
+        scopes: ['wintershield/dispatch'],
       },
     },
   },

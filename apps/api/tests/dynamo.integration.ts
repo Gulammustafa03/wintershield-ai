@@ -1,19 +1,11 @@
 import assert from 'node:assert/strict'
-import { spawn, execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { once } from 'node:events'
-import { access } from 'node:fs/promises'
-import { createServer } from 'node:net'
-import { join, resolve } from 'node:path'
+import { execFile } from 'node:child_process'
 import { test } from 'node:test'
-import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { CreateTableCommand, ListTablesCommand } from '@aws-sdk/client-dynamodb'
+import { localDatabase } from './localDatabase.ts'
 import { PutCommand, QueryCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb'
 import { partition } from '@wintershield/contracts'
 import seed from '../../../fixtures/demo-v1.json' with { type: 'json' }
-import { localClient } from '../scripts/localClient.ts'
-import { documentClient } from '../src/db/client.ts'
 import { dynamoRepository } from '../src/db/dynamo.ts'
 import { ExistingScenario, seedScenario } from '../src/db/seed.ts'
 import { createHandler } from '../src/handler.ts'
@@ -22,75 +14,8 @@ import { checkDispatches } from './dispatch.integration.ts'
 
 const run = promisify(execFile)
 
-async function freePort() {
-  const server = createServer()
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const address = server.address()
-  server.close()
-  await once(server, 'close')
-  if (!address || typeof address === 'string') throw new Error('No local port')
-  return address.port
-}
-
 test('DynamoDB Local · isolated in-memory scenario', { timeout: 90000 }, async (t) => {
-  const home = resolve(process.env.DYNAMODB_LOCAL_HOME ?? '.local/dynamodb-local')
-  const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'java') : 'java'
-  await access(join(home, 'DynamoDBLocal.jar'))
-  const port = await freePort()
-  const endpoint = 'http://127.0.0.1:' + port
-  const table = 'wintershield-' + randomUUID()
-  const db = spawn(
-    java,
-    [
-      '-Djava.library.path=./DynamoDBLocal_lib',
-      '-jar',
-      'DynamoDBLocal.jar',
-      '-inMemory',
-      '-sharedDb',
-      '-disableTelemetry',
-      '-port',
-      String(port),
-      '-cors',
-      endpoint,
-    ],
-    { cwd: home, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] },
-  )
-  t.after(() => {
-    if (db.exitCode === null) db.kill()
-  })
-  await once(db, 'spawn')
-  const raw = localClient(endpoint)
-  const client = documentClient(raw)
-  t.after(() => client.destroy())
-  for (let attempt = 0; attempt < 80; attempt++) {
-    if (db.exitCode !== null) throw new Error('DynamoDB Local stopped during startup')
-    try {
-      await raw.send(new ListTablesCommand({ Limit: 1 }))
-      break
-    } catch (error) {
-      if (attempt === 79) throw error
-      await delay(250)
-    }
-  }
-
-  async function createTable(TableName: string) {
-    await raw.send(
-      new CreateTableCommand({
-        TableName,
-        BillingMode: 'PAY_PER_REQUEST',
-        AttributeDefinitions: [
-          { AttributeName: 'PK', AttributeType: 'S' },
-          { AttributeName: 'SK', AttributeType: 'S' },
-        ],
-        KeySchema: [
-          { AttributeName: 'PK', KeyType: 'HASH' },
-          { AttributeName: 'SK', KeyType: 'RANGE' },
-        ],
-      }),
-    )
-  }
-  await createTable(table)
+  const { client, table, endpoint, createTable } = await localDatabase(t)
   const store = dynamoRepository(client, table)
   const handle = createHandler(() => store)
   const all = async () =>
@@ -118,7 +43,7 @@ test('DynamoDB Local · isolated in-memory scenario', { timeout: 90000 }, async 
         authorizer: {
           jwt: {
             claims: { sub: 'local-test', token_use: 'access', 'cognito:groups': ['coordinator'] },
-            scopes: [],
+            scopes: ['wintershield/dispatch'],
           },
         },
       },

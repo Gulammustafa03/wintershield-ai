@@ -10,7 +10,7 @@ export function Activity({ data, full = false }: { data: Snapshot; full?: boolea
       icon: 'document',
       detail: `${data.requested} blankets · ${data.sites.length} shelters`,
     },
-    ...(first
+    ...(first?.weather.fetchedAt
       ? [
           {
             time: first.weather.fetchedAt,

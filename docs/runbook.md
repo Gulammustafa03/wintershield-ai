@@ -1,5 +1,72 @@
 # Verification runbook
 
+## Module 05 · Secure API and browser integration
+
+### Local checks
+
+Run the clean install, TypeScript, formatting, lint, test, build, SAM
+and browser checks below. With Chrome and DynamoDB Local available, run
+`npm run test:workflow` from the repository root. It builds a configured
+SPA in memory with test URLs and intercepts browser traffic in Playwright.
+The harness simulates the identity provider and supplies gateway claims
+only to the handler under test. The handler reads and writes a disposable
+local table. Screenshots go to `test-results/workflow/`. No network login,
+AWS credentials or cloud writes are required.
+
+The unconfigured browser suite expects no local Cognito settings. Use
+a clean checkout for that suite if your working copy is already configured.
+
+### Connecting an approved stack
+
+Choose a unique `LoginDomainPrefix` for the Cognito managed login domain.
+Set `WebOrigin` to one HTTPS origin without a trailing slash. Set
+`CallbackUrl` and `LogoutUrl` to the same origin with a trailing slash.
+The template defaults to the local development origin on port 5173.
+Replace all three values for hosting. The public app client has no secret.
+Use administrator invitations and add the intended account to the
+`coordinator` group. Do not put passwords or tokens in configuration.
+
+Map the stack outputs to the ignored `apps/web/.env.local` before running
+Vite or rebuilding the standard client.
+
+| Stack output    | Public setting         |
+| --------------- | ---------------------- |
+| ApiUrl          | VITE_API_URL           |
+| CognitoIssuer   | VITE_COGNITO_ISSUER    |
+| CognitoClientId | VITE_COGNITO_CLIENT_ID |
+| CognitoDomain   | VITE_COGNITO_DOMAIN    |
+| RedirectUri     | VITE_REDIRECT_URI      |
+| LogoutUri       | VITE_LOGOUT_URI        |
+
+Use the exact origin registered for that stack. The client expects the
+standard Cognito domain and issuer in commercial AWS regions. The
+explicit demo build cannot sign in. Vite's local HTTP adapter exposes
+health only. An approved environment also needs the seeded table.
+
+### Local verification · 20 December 2026
+
+- 179 Vitest cases passed. The shared checks cover access-token type,
+  group and scope, invalid settings, malformed responses, snapshot
+  versions, weather review and actor-specific retry storage.
+- The browser harness checked S256 code challenge and verifier binding,
+  rejection of a callback without known state, removal of callback
+  parameters and absence of tokens from browser storage. It exercised
+  preview and reset, a committed reservation with an unreadable response,
+  reauthentication and same-key retry, transit, delivery, audit history,
+  a competing reservation, conflict refresh and cancellation.
+- Delivery left 40 blankets available and 60 delivered. A competing
+  reservation used one blanket. Reconfirming and then cancelling the
+  remaining 39 restored those 39. Six audit events were present.
+- Local expiry, 401, 403, sign-out and a refresh-token revocation request
+  were exercised. The browser completed 24 login and workflow checks with
+  axe and overflow assertions. The separate read-only suite passed 43.
+  The deliberate HTTP 401, 403 and 409 cases are expected browser errors.
+- The offline SAM transform matched all eight OpenAPI operations, with
+  seven scoped JWT routes. The default CORS origin and an explicit HTTPS
+  override were checked separately. 47 handler response bodies matched the
+  OpenAPI schemas. Live Cognito, authorizer enforcement, IAM, CORS and
+  token revocation still require verification in a deployed test stack.
+
 ## Module 04 · Atomic dispatch
 
 Use the Node, Java and DynamoDB Local setup in Module 03 below. From this
