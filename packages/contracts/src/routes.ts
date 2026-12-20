@@ -1,3 +1,5 @@
+export const coordinatorScope = 'wintershield/dispatch'
+
 // Health is public. The remaining paths require verified coordinator access.
 export const routes = {
   health: { method: 'GET', path: '/health' },

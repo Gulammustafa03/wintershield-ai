@@ -2,8 +2,10 @@
 
 Turning winter intelligence into timely humanitarian action.
 
-**The Winter Dispatch Room** is a read-only prototype for AWS Winter Hacks 2026. A coordinator can compare shelter requests and see how far a limited
-supply of blankets might go before authorizing a delivery.
+**The Winter Dispatch Room** is a winter relief coordination prototype
+for AWS Winter Hacks 2026. The standalone demo is read-only. The configured
+coordinator workspace can reserve blankets, record dispatches and track
+deliveries against shared scenario inventory.
 
 [![Simulated Delhi scenario showing the shelter queue and coverage preview](docs/screenshots/overview-1440.png)](docs/screenshots/overview-1440.png)
 
@@ -90,15 +92,43 @@ On a conflict, refresh the data and review the decision before submitting
 a new action. See the [request schemas](docs/openapi.yaml) and
 [transaction design](docs/architecture.md).
 
+## Module 05 · Coordinator workspace
+
+The [SAM template](infra/template.yaml) defines an invitation-only Cognito
+user pool, a public SPA client and a JWT authorizer. Only health is public.
+To use an approved stack, map its public outputs to the values in
+[.env.example](.env.example) as described in the [runbook](docs/runbook.md).
+Without identity settings, local development opens the read-only demo
+and the standard build shows an unavailable workspace.
+
+1. Sign in with a coordinator account. Check the source, overnight lows
+   and outstanding requests. The scenario uses fictional shelters.
+2. In **Relief Queue**, experiment with supply or temperature. Reset
+   the preview before a reservation. No what-if input changes the database.
+3. Review a proposed quantity, select one shelter and confirm. The
+   workspace reloads inventory, proposals, dispatches and audit history.
+4. In **Dispatches**, cancel before departure or start transit and
+   confirm delivery. Inspect **Activity** for the recorded changes.
+
+If a response is lost, use **Retry same request**. Keep the original tab
+open. A reload requires sign-in again. When data conflicts, refresh the
+workspace and review the new proposal. The app never retries a conflict
+automatically.
+
+For a local browser exercise without an AWS account, use
+`npm run test:workflow` after setting up DynamoDB Local. It uses a
+test identity provider and the real application handler. Test claims
+exist only in the browser harness.
+
 ## Builds and checks
 
-| Command                | Purpose                                                                                                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`        | Strict type checking, bundled Lambda and standard web output in `apps/web/dist`. This excludes the scenario. Private workspace access is unavailable. |
-| `npm run build:demo`   | Create the explicitly simulated web build in `apps/web/dist-demo` with the validated demo-v1 fixture.                                                 |
-| `npm run preview:demo` | Preview that build on loopback. Vite serves the local health handler.                                                                                 |
-| `npm run smoke`        | Invoke the built Lambda locally and check the standard bundles for development markers.                                                               |
-| `npm run test:browser` | After both builds, run Playwright and axe with installed Chrome. Captures go to `test-results/dispatch-room`.                                         |
+| Command                | Purpose                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`        | Strict type checking, bundled Lambda and standard web output in `apps/web/dist`. Excludes the fixture. Requires public configuration for sign-in. |
+| `npm run build:demo`   | Create the explicitly simulated web build in `apps/web/dist-demo` with the validated demo-v1 fixture.                                             |
+| `npm run preview:demo` | Preview that build on loopback. Vite serves the local health handler.                                                                             |
+| `npm run smoke`        | Invoke the built Lambda locally and check the standard bundles for development markers.                                                           |
+| `npm run test:browser` | After both builds, run Playwright and axe with installed Chrome. Captures go to `test-results/dispatch-room`.                                     |
 
 ```sh
 npm run format:check
@@ -111,6 +141,7 @@ npm run smoke
 npm run test:browser
 # With Java and DynamoDB Local configured
 npm run test:dynamodb
+npm run test:workflow
 ```
 
 Optional public configuration belongs in `apps/web/.env.local`. See
@@ -128,7 +159,8 @@ The [architecture notes](docs/architecture.md) and
 
 Verified locally with the AWS SDK and DynamoDB Local. The SAM template
 defines the on-demand table and limits Lambda writes to transactions.
-Cognito, private gateway routes, browser writes, AI inference and live
-AWS deployment remain outside this module.
+The browser workflow passed with test identity responses and a disposable
+local database. No live Cognito login, hosted gateway, IAM enforcement,
+AI inference or AWS deployment has been verified.
 ChatGPT assisted with the blueprint and OpenAI Codex assisted with
 implementation and verification. See [attributions](ATTRIBUTIONS.md).

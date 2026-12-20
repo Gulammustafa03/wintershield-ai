@@ -1,11 +1,13 @@
+import type { Reservation } from '@wintershield/contracts'
 import { useState } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { Icon } from '../../components/Icon'
 import { percent, type Snapshot } from '../scenario/snapshot'
 
-export function Allocation({ data }: { data: Snapshot }) {
+type Props = { data: Snapshot; confirm?: ((input: Reservation) => void) | undefined }
+export function Allocation({ data, confirm }: Props) {
   const [review, setReview] = useState(false)
-  const { coverage, sites, proposed, requested, unmet } = data
+  const { coverage, sites, proposed, outstanding, unmet } = data
   return (
     <section className="sheet allocation" aria-label="Allocation preview">
       <div className="sheet-heading">
@@ -25,12 +27,12 @@ export function Allocation({ data }: { data: Snapshot }) {
             />
           </svg>
           <strong>{percent(coverage)}</strong>
-          <span>of demand</span>
+          <span>of open need</span>
         </div>
         <div>
           <h3>Potential coverage</h3>
           <p>
-            <b>{proposed}</b> of <b>{requested}</b> blankets
+            <b>{proposed}</b> of <b>{outstanding}</b> blankets
           </p>
           <p className="shortage">{unmet} still needed</p>
         </div>
@@ -42,7 +44,7 @@ export function Allocation({ data }: { data: Snapshot }) {
         </div>
         <ul>
           {sites.map((site) => (
-            <li key={site.SK}>
+            <li key={site.shelterId}>
               <div>
                 <strong>{site.displayName}</strong>
                 <span>
@@ -59,7 +61,11 @@ export function Allocation({ data }: { data: Snapshot }) {
           <span>Stock after plan</span>
           <strong>{data.remaining} blankets</strong>
         </div>
-        {proposed ? (
+        {data.whatIf ? (
+          <p className="notice">What-if only. Reset the preview before reserving.</p>
+        ) : data.reviewRequired ? (
+          <p className="notice">Weather review required. Refresh once the evidence is available.</p>
+        ) : proposed ? (
           <button
             type="button"
             className="primary"
@@ -69,35 +75,39 @@ export function Allocation({ data }: { data: Snapshot }) {
             Review allocation <Icon name="arrow" />
           </button>
         ) : (
-          <p className="notice">No allocation to review.</p>
+          <p className="notice">
+            {outstanding && !data.available ? 'No blankets available.' : 'No allocation to review.'}
+          </p>
         )}
       </div>
-      {review && <Review data={data} onClose={() => setReview(false)} />}
+      {review && <Review data={data} confirm={confirm} onClose={() => setReview(false)} />}
     </section>
   )
 }
 
-export function Review({ data, onClose }: { data: Snapshot; onClose: () => void }) {
+export function Review({ data, onClose, confirm }: Props & { onClose: () => void }) {
   const candidates = data.sites.filter((site) => site.proposed > 0)
-  const [key, setKey] = useState(candidates[0]?.SK)
-  const site = candidates.find((candidate) => candidate.SK === key)
+  const [key, setKey] = useState(candidates[0]?.shelterId)
+  const site = candidates.find((candidate) => candidate.shelterId === key)
   return (
     <Dialog title="Review allocation" onClose={onClose}>
       <div className="dialog-content">
         <p className="notice">
           <Icon name="flask" />
-          Simulated preview only. Reservations are unavailable and no stock will move.
+          {confirm
+            ? 'This saves one reservation and changes the shared scenario inventory.'
+            : 'Simulated preview only. Reservations are unavailable and no stock will move.'}
         </p>
         <fieldset>
           <legend>Choose one proposed allocation</legend>
           {candidates.map((s) => (
-            <label key={s.SK} className="choice">
+            <label key={s.shelterId} className="choice">
               <input
                 type="radio"
                 name="shelter"
-                value={s.SK}
-                checked={key === s.SK}
-                onChange={() => setKey(s.SK)}
+                value={s.shelterId}
+                checked={key === s.shelterId}
+                onChange={() => setKey(s.shelterId)}
               />
               <span>{s.displayName}</span>
               <b>{s.proposed}</b>
@@ -128,8 +138,17 @@ export function Review({ data, onClose }: { data: Snapshot; onClose: () => void 
           <button className="secondary" onClick={onClose}>
             Back
           </button>
-          <button disabled className="primary">
-            <Icon name="lock" size={16} />
+          <button
+            disabled={!confirm || !site?.reservation}
+            className="primary"
+            onClick={() => {
+              if (confirm && site?.reservation) {
+                onClose()
+                confirm(site.reservation)
+              }
+            }}
+          >
+            {!confirm && <Icon name="lock" size={16} />}
             Confirm reservation
           </button>
         </div>

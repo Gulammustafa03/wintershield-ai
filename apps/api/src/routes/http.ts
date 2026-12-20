@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { actorSchema } from '@wintershield/contracts'
+import { coordinatorScope } from '@wintershield/contracts/routes'
 
 type JwtContext = APIGatewayProxyEventV2WithJWTAuthorizer['requestContext']['authorizer']
 export type Request = {
@@ -35,7 +36,12 @@ export function coordinator(event: Request) {
     : typeof claim === 'string'
       ? claim.replace(/^\[|\]$/g, '').split(/[,\s]+/)
       : []
-  if (!groups.includes('coordinator'))
+  const scopes = event.requestContext.authorizer?.jwt?.scopes
+  if (
+    !groups.includes('coordinator') ||
+    !Array.isArray(scopes) ||
+    !scopes.includes(coordinatorScope)
+  )
     return failure(403, 'FORBIDDEN', 'Coordinator access required.')
   return subject.data
 }

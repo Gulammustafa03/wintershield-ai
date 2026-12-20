@@ -5,7 +5,8 @@ import { displayDate, type Shelter } from '../scenario/snapshot'
 const order = {
   Priority: (a: Shelter, b: Shelter) => b.score - a.score,
   'Largest gap': (a: Shelter, b: Shelter) => b.gap - a.gap,
-  'Coldest first': (a: Shelter, b: Shelter) => a.weather.minC - b.weather.minC,
+  'Coldest first': (a: Shelter, b: Shelter) =>
+    (a.weather.minC ?? Infinity) - (b.weather.minC ?? Infinity),
   'Shelter name': (a: Shelter, b: Shelter) => a.displayName.localeCompare(b.displayName),
 }
 
@@ -37,8 +38,12 @@ function Explanation({ site }: { site: Shelter }) {
         Illustrative score {site.score}/100 · Site vulnerability {site.vulnerability}/1
       </p>
       <p className="evidence">
-        Synthetic weather · Observed {displayDate(weather.observedAt, 'stamp')} IST · Forecast for{' '}
-        {displayDate(weather.forecastFor, 'stamp')} IST
+        {weather.source === 'SYNTHETIC' ? 'Synthetic weather' : (weather.source ?? 'Unavailable')} ·{' '}
+        {weather.status}
+        {weather.observedAt && <> · Observed {displayDate(weather.observedAt, 'stamp')} IST</>}
+        {weather.forecastFor && (
+          <> · Forecast for {displayDate(weather.forecastFor, 'stamp')} IST</>
+        )}
       </p>
     </div>
   )
@@ -60,7 +65,7 @@ export function ShelterRow({ site, rank }: { site: Shelter; rank: number }) {
           <span className="temp">
             <span className="sr">Overnight low </span>
             <Icon name="temperature" size={17} />
-            {site.weather.minC}°C
+            {site.weather.minC === null ? 'Review' : site.weather.minC + '°C'}
           </span>
           <span className="gap">
             <span className="sr">Current gap </span>
@@ -140,7 +145,7 @@ export function ShelterQueue({ sites, full = false }: { sites: Shelter[]; full?:
           </div>
           <ol>
             {rows.map((site) => (
-              <ShelterRow key={site.SK} rank={sites.indexOf(site) + 1} site={site} />
+              <ShelterRow key={site.shelterId} rank={sites.indexOf(site) + 1} site={site} />
             ))}
           </ol>
         </>

@@ -1,0 +1,215 @@
+.access-page {
+  display: grid;
+  min-height: 100dvh;
+  padding: 20px;
+  place-items: center;
+  border-top: 5px solid var(--accent);
+}
+.access {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  max-width: 740px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.access-art {
+  display: grid;
+  place-items: center;
+  background: var(--sidebar) url('/winter-night.svg') center bottom / cover no-repeat;
+}
+.access-art img {
+  margin-bottom: 40%;
+}
+.access-body {
+  padding: clamp(20px, 4vw, 48px);
+}
+.access-body h1 {
+  margin: 8px 0 16px;
+}
+.access-body p:not(.eyebrow) {
+  font-size: var(--base);
+  color: var(--secondary);
+  margin-bottom: 24px;
+}
+.access-body .primary {
+  width: 100%;
+}
+.access-note,
+.session-bar,
+.session-bar span,
+.sync,
+.board .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.access-note {
+  border-top: var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+  margin-bottom: 4px;
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.session-bar,
+.sync {
+  font-size: var(--small);
+  color: var(--secondary);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.session-bar {
+  margin-bottom: var(--md);
+}
+.session-bar span {
+  font-weight: 600;
+}
+.sync {
+  border-top: var(--line);
+  margin-bottom: var(--lg);
+  padding-top: 4px;
+}
+.sync [role='status'] {
+  color: var(--success);
+  font-weight: 600;
+}
+.field {
+  font-size: var(--body);
+  border: var(--line);
+  border-radius: var(--control);
+  padding: 8px;
+  background: white;
+  max-width: 100%;
+  min-height: 40px;
+}
+.simulation {
+  margin-bottom: var(--gutter);
+  padding: 12px var(--inset);
+}
+.simulation summary {
+  font-size: var(--body);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.simulation form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.simulation label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.simulation p {
+  width: 100%;
+}
+.board .sheet-heading {
+  flex-wrap: wrap;
+}
+.board li {
+  padding: 20px var(--inset);
+  border-top: var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.board .actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.record {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  font-size: var(--base);
+}
+.record small {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.stage {
+  color: var(--accent);
+}
+.stage.RESERVED {
+  color: var(--warning);
+}
+.stage.DELIVERED {
+  color: var(--success);
+}
+.stage.CANCELLED,
+.actions .cancel {
+  color: var(--critical);
+}
+.more {
+  margin: var(--inset);
+}
+.audit li div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.audit li div span {
+  display: block;
+}
+.weather-list li {
+  gap: 12px;
+}
+.weather-list li b {
+  white-space: nowrap;
+}
+.weather-list p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1050px) {
+  .board li {
+    grid-template-columns: 1fr 1fr;
+  }
+  .board .actions {
+    grid-column: 1/-1;
+    justify-content: flex-start;
+  }
+  .board .actions:empty {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .access {
+    display: block;
+    margin-top: 12px;
+  }
+  .access-art {
+    min-height: 96px;
+    background-position: center 80%;
+  }
+  .access-art img {
+    margin: 0;
+    width: 40px;
+    height: auto;
+  }
+  .board li {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .audit li {
+    flex-wrap: wrap;
+  }
+  .audit li div {
+    flex: 1 1 70%;
+  }
+  .session-bar,
+  .sync {
+    row-gap: 0;
+  }
+  .sync .text-link {
+    margin-left: auto;
+  }
+}

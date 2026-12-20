@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { settings, hasAuthConfig } from '../auth/config'
 import { currentPage, pages } from './navigation'
 import { SystemStatus } from './SystemStatus'
 import { Shell } from './Shell'
@@ -6,7 +7,8 @@ import { Operations } from '../features/Operations'
 import { ScenarioState } from '../features/scenario/ScenarioState'
 import type { Snapshot } from '../features/scenario/snapshot'
 
-const demo = import.meta.env.DEV || import.meta.env.MODE === 'demo'
+const CoordinatorRoom = lazy(() => import('../auth/CoordinatorRoom'))
+const demo = (import.meta.env.DEV && !hasAuthConfig) || import.meta.env.MODE === 'demo'
 type Resource =
   { status: 'ready'; data: Snapshot } | { status: 'loading' | 'error' | 'unavailable' }
 
@@ -45,6 +47,12 @@ export function App() {
     return () => controller.abort()
   }, [statusPage, ready, attempt])
 
+  if (settings)
+    return (
+      <Suspense fallback={<p role="status">Loading sign-in…</p>}>
+        <CoordinatorRoom settings={settings} page={page} main={main} />
+      </Suspense>
+    )
   return (
     <Shell
       page={page}
