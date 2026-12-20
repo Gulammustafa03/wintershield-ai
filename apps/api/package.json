@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./local": "./src/local.ts"
+    "./local": "./src/local.ts",
+    "./planning": "./src/domain/planning.ts"
   },
   "scripts": {
-    "build": "esbuild src/handler.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/handler.mjs"
+    "build": "esbuild src/handler.ts --bundle --platform=node --format=esm --target=node22 --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/handler.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
     "@wintershield/contracts": "0.1.0"
   },
   "devDependencies": {

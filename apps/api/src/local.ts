@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { demoScenarioSchema, routes } from '@wintershield/contracts'
-import { handler } from './handler.ts'
+import { createHandler } from './handler.ts'
 
 // Mounted by the Vite dev server only. No fixture or dev controls enter the Lambda bundle.
 export function createLocalApi({ scenarioMode }: { scenarioMode: boolean }) {
+  const handler = createHandler()
   const scenario = scenarioMode
     ? demoScenarioSchema.parse(
         JSON.parse(

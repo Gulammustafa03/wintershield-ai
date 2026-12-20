@@ -7,7 +7,9 @@
 - All shelter records, aggregate counts, locality labels, capacities,
   temperatures and timestamps are fictional demonstration inputs. No
   weather provider, maps, stock photography or personal data are used.
-- Runtime dependencies include React, React DOM and Zod (MIT).
+- Runtime dependencies include React, React DOM and Zod (MIT) and the
+  AWS SDK for JavaScript v3 DynamoDB client and document library (Apache-2.0).
+  Integration checks use the separately downloaded DynamoDB Local emulator.
   Build and test tools include TypeScript (Apache-2.0), Vite, its React
   plugin, Vitest, ESLint, typescript-eslint, Prettier and esbuild (MIT).
   The npm lockfile lists exact versions and package license metadata.

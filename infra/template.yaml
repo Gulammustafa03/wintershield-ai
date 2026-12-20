@@ -1,8 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: WinterShield public health check
+Description: WinterShield health endpoint and private scenario data
 
 Parameters:
+  WeatherMaxAgeSeconds:
+    Type: Number
+    Default: 21600
+    MinValue: 1
+    MaxValue: 86400
   WebOrigin:
     Type: String
     Description: One exact HTTPS origin or a local development origin without a trailing slash
@@ -10,6 +15,24 @@ Parameters:
     AllowedPattern: '^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?$|^http://(localhost|127\.0\.0\.1):[0-9]{1,5}$'
 
 Resources:
+  WinterShieldData:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -36,6 +59,16 @@ Resources:
               Service: lambda.amazonaws.com
             Action: sts:AssumeRole
       Policies:
+        - PolicyName: ReadDemoScenario
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query]
+                Resource: !GetAtt WinterShieldData.Arn
+                Condition:
+                  'ForAllValues:StringEquals':
+                    'dynamodb:LeadingKeys': ['SCENARIO#demo-v1']
         - PolicyName: WriteHealthLogs
           PolicyDocument:
             Version: '2012-10-17'
@@ -54,6 +87,10 @@ Resources:
       Handler: handler.handler
       Runtime: nodejs22.x
       Role: !GetAtt ApiRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref WinterShieldData
+          WEATHER_MAX_AGE_SECONDS: !Ref WeatherMaxAgeSeconds
       MemorySize: 128
       Timeout: 5
       LoggingConfig:
@@ -68,6 +105,9 @@ Resources:
             PayloadFormatVersion: '2.0'
 
 Outputs:
+  TableName:
+    Description: Physical table name for the separate seed command
+    Value: !Ref WinterShieldData
   ApiUrl:
     Description: HTTP API base URL
     Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'

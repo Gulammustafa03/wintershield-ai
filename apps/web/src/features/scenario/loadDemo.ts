@@ -1,4 +1,3 @@
-import { demoScenarioSchema } from '@wintershield/contracts'
 import fixtureUrl from '../../../../../fixtures/demo-v1.json?url&no-inline'
 import { snapshot } from './snapshot'
 
@@ -9,5 +8,5 @@ export async function loadDemo(signal: AbortSignal) {
     redirect: 'error',
   })
   if (!response.ok) throw new Error('Cannot load scenario')
-  return snapshot(demoScenarioSchema.parse(await response.json()))
+  return snapshot(await response.json())
 }
